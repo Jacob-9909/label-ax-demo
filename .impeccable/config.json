@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-18T00:44:40.808Z",
+        "reason": "Codex review: shared CSS uses unblurred inset lines for active step and selected grid cells. The white dialog has a downward shadow on a light surface."
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "guide.html"
+        ],
+        "createdAt": "2026-12-18T00:44:40.819Z",
+        "reason": "Codex review: the guide imports shared workspace rules but has no glowing elements. The zero-offset inset is a hard selection line in the workspace."
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "guide.html"
+        ],
+        "createdAt": "2026-12-18T00:53:21.025Z",
+        "reason": "Codex review: guide.html footer line 52 uses 0.05em only for the short uppercase LABEL WORKSPACE label. Korean description and credit explicitly set letter-spacing to 0."
+      }
+    ]
+  }
+}
