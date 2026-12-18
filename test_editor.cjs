@@ -38,7 +38,7 @@ const { chromium } = require('../korean-pdf-demo/frontend/node_modules/playwrigh
         return route.fulfill({json:{image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',warnings:[],columns:2,lines:5}});
       }
       if(path==='/api/sample.xlsx')return route.fulfill({body:'PK'});
-      if(path==='/api/import-excel')return route.fulfill({json:{file:'sample_products.xlsx',sheet:'상품정보',sheets:['상품정보'],header_row:4,skipped:0,
+      if(path==='/api/import-table')return route.fulfill({json:{file:'sample_products.xlsx',sheet:'상품정보',sheets:['상품정보'],header_row:4,skipped:0,
         columns:[['품번','sku'],['상품명','name'],['판매가','price_krw'],['원산지','origin'],['KC 대상','kc_required'],['발주수량','invoice_qty'],['비고',null]].map(([header,field],index)=>({index,letter:'ABCDEFG'[index],header,field,samples:[]})),
         rows:[['X-1','엑셀 상품','12,000','한국','N','30','신규'],['','','','','','','합계']]}});
       if(path==='/api/sample-design.pdf')return route.fulfill({body:'%PDF-1.7',contentType:'application/pdf'});
@@ -297,14 +297,14 @@ const { chromium } = require('../korean-pdf-demo/frontend/node_modules/playwrigh
     await drop(['1.pdf','2.pdf']);
     assert.equal((await uploaded).postDataBuffer().toString().match(/filename=/g).length,2);
     await page.waitForSelector('text=불러온 파일: 2개');
-    await page.click('#excel-sample');
-    await page.waitForSelector('.excel-review');
-    assert.match(await page.innerText('#excel-import'),/상품 1개 가져오기/);
-    await page.selectOption('[data-excel-column="0"]','');
-    assert(await page.isDisabled('#excel-import'));
-    await page.selectOption('[data-excel-column="0"]','sku');
-    await page.click('#excel-import');
-    await page.waitForSelector('.excel-review',{state:'detached'});
+    await page.click('#table-sample');
+    await page.waitForSelector('.table-review');
+    assert.match(await page.innerText('#table-import'),/상품 1개 가져오기/);
+    await page.selectOption('[data-table-column="0"]','');
+    assert(await page.isDisabled('#table-import'));
+    await page.selectOption('[data-table-column="0"]','sku');
+    await page.click('#table-import');
+    await page.waitForSelector('.table-review',{state:'detached'});
     assert.deepEqual([rows.length,rows[0].sku,rows[0].price_krw,rows[0].kc_required,rows[0].label_qty,rows[0].spec],[1,'X-1','12000','아니요','30','']);
     assert.deepEqual(errors, []);
   } finally {

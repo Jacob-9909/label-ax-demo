@@ -1,8 +1,9 @@
-"""Read product rows from an .xlsx file whose layout is not fixed yet.
+"""Read product rows from an .xlsx or .csv file whose layout is not fixed yet.
 
 The server finds the sheet and header row and returns the cells as text with a suggested
 column -> field mapping. The browser lets the user correct the mapping before importing.
 """
+import csv
 import io
 import re
 from datetime import date, datetime
@@ -108,11 +109,35 @@ def find_header(rows):
     return best
 
 
+def csv_rows(data):
+    """CSV saved by Excel in Korea is often CP949; UTF-8 (with or without BOM) is tried first."""
+    for encoding in ('utf-8-sig', 'cp949'):
+        try:
+            text = data.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ExcelError('CSV 글자 인코딩을 알 수 없습니다. UTF-8 또는 CP949(엑셀 기본)로 저장해 주세요.')
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=',;\t')
+    except csv.Error:
+        dialect = csv.excel
+    try:
+        rows = [[cell_text(v) for v in row[:MAX_COLS]] for row in csv.reader(io.StringIO(text), dialect)]
+    except csv.Error as exc:
+        raise ExcelError(f'CSV 형식을 읽을 수 없습니다: {exc}') from exc
+    return rows[:MAX_ROWS + HEADER_SCAN + 50]
+
+
 def read_workbook(data, name, sheet=None):
-    if not name.lower().endswith(('.xlsx', '.xlsm')):
-        raise ExcelError('엑셀 파일은 .xlsx 형식만 읽을 수 있습니다. .xls 파일은 엑셀에서 .xlsx로 다시 저장해 주세요.')
+    lower = name.lower()
+    if not lower.endswith(('.xlsx', '.xlsm', '.csv')):
+        raise ExcelError('.xlsx 또는 .csv 파일만 읽을 수 있습니다. .xls 파일은 엑셀에서 .xlsx로 다시 저장해 주세요.')
     if len(data) > MAX_XLSX:
-        raise ExcelError('엑셀 파일은 10MB 이하여야 합니다.')
+        raise ExcelError('파일은 10MB 이하여야 합니다.')
+    if lower.endswith('.csv'):
+        return table_result(name, 'CSV', ['CSV'], csv_rows(data))
     try:
         wb = load_workbook(io.BytesIO(data), data_only=True)
     except Exception as exc:
@@ -131,8 +156,14 @@ def read_workbook(data, name, sheet=None):
         score, _, title, rows, header = max(scored)
     finally:
         wb.close()
+    return table_result(name, title, sheets, rows)
+
+
+def table_result(name, title, sheets, rows):
+    score, header = find_header(rows)
     if score < 2:
-        raise ExcelError(f"'{title}' 시트에서 상품명, 품번 같은 열 제목을 찾지 못했습니다. 위쪽 {HEADER_SCAN}줄 안에 열 제목 줄이 있어야 합니다.")
+        where = 'CSV 파일' if title == 'CSV' else f"'{title}' 시트"
+        raise ExcelError(f"{where}에서 상품명, 품번 같은 열 제목을 찾지 못했습니다. 위쪽 {HEADER_SCAN}줄 안에 열 제목 줄이 있어야 합니다.")
     headers = rows[header]
     width = max((i+1 for i, h in enumerate(headers) if h), default=0)
     body = [r[:width] + ['']*(width-len(r[:width])) for r in rows[header+1:]]
@@ -145,6 +176,25 @@ def read_workbook(data, name, sheet=None):
     return {'file': name, 'sheet': title, 'sheets': sheets, 'header_row': header+1, 'columns': columns, 'rows': body, 'skipped': skipped}
 
 
+SAMPLE_HEADERS = ['No', '품번', '상품명', '판매가', '재질/규격', '원산지', '사용연령', '주의사항', 'KC 대상', 'KC 인증번호', '발주수량', '라벨수량', '비고']
+SAMPLE_ROWS = [
+    [1, 'GD-2601-KR', '윈터 베어 아크릴 키링', 12000, '아크릴, 스틸 / 45x60mm', '대한민국', '14세 이상', '화기 주의, 보호 필름 제거 후 사용', 'N', '', 120, 120, ''],
+    [2, 'GD-2602-KR', '코지 코튼 에코백 (아이보리)', 24000, '면 100% (10수) / 360x400mm', '대한민국', '14세 이상', '찬물 단독 손세탁 권장', 'N', '', 80, 80, '신규'],
+    [3, 'GD-2603-KR', '세라믹 머그컵 350ml', 18000, '도자기제 / 350ml', '대한민국', '14세 이상', '급격한 온도 변화 주의', 'N', '', 100, 100, ''],
+    [4, 'GD-2607-KR', '스노우맨 봉제 키링', 15000, '폴리에스터 / 100mm', '중국', '3세 이상', '작은 부품 삼킴 주의', 'Y', 'CB061R1234-5678', 50, 50, '완구 KC'],
+    [5, 'GD-2608-KR', '윈터 데스크 캘린더', 9800, '종이 / 150x120mm', '대한민국', '', '모서리에 베이지 않도록 주의', 'N', '', 200, 180, '수량 재확인'],
+]
+
+
+def sample_csv():
+    """The same sample as CSV, as Excel in Korea saves it (UTF-8 with BOM)."""
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(SAMPLE_HEADERS)
+    writer.writerows(SAMPLE_ROWS)
+    return ('\ufeff' + out.getvalue()).encode('utf-8')
+
+
 def sample_workbook():
     """Vendor-style sheet: title and notes above the header, Korean headers, numbers as numbers."""
     wb = Workbook()
@@ -153,14 +203,7 @@ def sample_workbook():
     ws['A1'] = '굿즈컴퍼니 상품 정보 (2026 겨울 입고)'
     ws['A1'].font = Font(bold=True, size=14)
     ws['A2'] = '작성일 2026-12-15 / 담당 김라벨'
-    headers = ['No', '품번', '상품명', '판매가', '재질/규격', '원산지', '사용연령', '주의사항', 'KC 대상', 'KC 인증번호', '발주수량', '라벨수량', '비고']
-    rows = [
-        [1, 'GD-2601-KR', '윈터 베어 아크릴 키링', 12000, '아크릴, 스틸 / 45x60mm', '대한민국', '14세 이상', '화기 주의, 보호 필름 제거 후 사용', 'N', '', 120, 120, ''],
-        [2, 'GD-2602-KR', '코지 코튼 에코백 (아이보리)', 24000, '면 100% (10수) / 360x400mm', '대한민국', '14세 이상', '찬물 단독 손세탁 권장', 'N', '', 80, 80, '신규'],
-        [3, 'GD-2603-KR', '세라믹 머그컵 350ml', 18000, '도자기제 / 350ml', '대한민국', '14세 이상', '급격한 온도 변화 주의', 'N', '', 100, 100, ''],
-        [4, 'GD-2607-KR', '스노우맨 봉제 키링', 15000, '폴리에스터 / 100mm', '중국', '3세 이상', '작은 부품 삼킴 주의', 'Y', 'CB061R1234-5678', 50, 50, '완구 KC'],
-        [5, 'GD-2608-KR', '윈터 데스크 캘린더', 9800, '종이 / 150x120mm', '대한민국', '', '모서리에 베이지 않도록 주의', 'N', '', 200, 180, '수량 재확인'],
-    ]
+    headers, rows = SAMPLE_HEADERS, SAMPLE_ROWS
     fill = PatternFill('solid', fgColor='DCE6F5')
     for c, h in enumerate(headers, 1):
         cell = ws.cell(row=4, column=c, value=h)

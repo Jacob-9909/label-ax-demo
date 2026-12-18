@@ -334,7 +334,7 @@ function render() {
     html=head(['','상품 정보 검토','수량 대조','라벨 생성'][step],'먼저 상품을 불러오세요. 샘플 PDF로도 시작할 수 있습니다.','상품 0건')
       +'<button class="btn primary" data-go="0">상품 불러오기로 이동</button>';
   } else if(step===0) {
-    html=head('상품 불러오기','한 페이지에 상품 하나씩 담긴 PDF나 상품 정보 엑셀을 선택하세요. 스캔한 페이지는 OCR로 읽습니다.','PDF · 엑셀')+`<div class="source-card"><div class="source-icon">PDF</div><div><h3>PDF 파일을 여기에 끌어다 놓으세요</h3><p>최대 10개 / 파일당 20MB / 합계 40MB</p>${source?`<p>불러온 파일: ${esc(sources.length>1?`${sources.length}개`:source)}</p>`:''}</div><div class="actions"><button class="btn" id="reset" ${busy?'disabled':''}>샘플 PDF 불러오기</button><label class="btn primary upload-label" for="pdf-file">PDF 가져오기</label><input id="pdf-file" type="file" accept="application/pdf,.pdf" multiple ${busy?'disabled':''}><a class="btn" href="/api/sample.pdf">샘플 PDF 받기</a>${sources.length?`<button class="btn" id="show-source">${showSource!==null?'원본 닫기':'원본 미리보기'}</button>`:''}</div></div>${showSource!==null&&sources.length?`<div class="source-preview"><div><label>원본 PDF <select id="source-index">${sources.map(item=>`<option value="${item.index}" ${item.index===showSource?'selected':''}>${esc(item.name)}</option>`).join('')}</select></label><a href="/api/source.pdf?index=${showSource}" target="_blank" rel="noopener">새 창으로 열기 ↗</a></div><iframe src="/api/source.pdf?index=${showSource}" title="저장된 원본 PDF 미리보기"></iframe></div>`:''}${excelCard()}<div class="hint">PDF에는 필드명이 필요합니다. 정해진 열 이름의 CSV 파일도 사용할 수 있습니다. <button class="row-link" id="template">CSV 양식 받기 ↓</button> <label class="row-link upload-label" for="csv-file">CSV 가져오기</label><input id="csv-file" type="file" accept=".csv,text/csv" ${busy?'disabled':''}></div><div class="table-title"><h3>불러온 상품</h3>${sortControl()}</div>${rows.length?table():'<div class="empty">PDF를 불러와 상품 정보를 추출해 보세요.</div>'}<div class="bottom-actions"><span></span><button class="btn primary" data-go="1" ${!rows.length||busy?'disabled':''}>정보 검토하기 →</button></div>`;
+    html=head('상품 불러오기','상품 정보를 PDF 또는 표 파일(엑셀·CSV)로 불러오세요. 불러오면 현재 작업이 교체됩니다.','PDF · 엑셀 · CSV')+`<div class="import-sources">${pdfSourceCard()}${tableSourceCard()}</div>${tableState.result?tablePanel():''}${showSource!==null&&sources.length?`<div class="source-preview"><div><label>원본 PDF <select id="source-index">${sources.map(item=>`<option value="${item.index}" ${item.index===showSource?'selected':''}>${esc(item.name)}</option>`).join('')}</select></label><a href="/api/source.pdf?index=${showSource}" target="_blank" rel="noopener">새 창으로 열기 ↗</a></div><iframe src="/api/source.pdf?index=${showSource}" title="저장된 원본 PDF 미리보기"></iframe></div>`:''}<div class="table-title"><h3>불러온 상품</h3>${sortControl()}</div>${rows.length?table():'<div class="empty">PDF나 엑셀·CSV를 불러와 상품 목록을 만들어 보세요.</div>'}<div class="bottom-actions"><span></span><button class="btn primary" data-go="1" ${!rows.length||busy?'disabled':''}>정보 검토하기 →</button></div>`;
   } else if(step===1) {
     const review = rows.map((r,i)=>({r,i,items:[...issues(r),...(qtyIssue(r)?['인보이스와 라벨 수량을 확인하세요']:[])]})).filter(x=>x.items.length);
     html=head('상품 정보 검토','누락된 정보와 수량을 원본과 비교한 뒤 수정하세요.',review.length?`${review.length}개 상품 확인`:'확인 항목 없음')+`<div class="review-panel"><div class="review-heading"><div><span class="review-spark">✦</span><strong>LLM 1차 검수 시뮬레이션</strong><span class="review-demo">예시</span></div><span>${review.length}개 상품 확인 필요</span></div><p>실제 LLM 호출 없이 입력값과 수량 규칙으로 만든 예시입니다. 인증 유효성과 원본 내용은 담당자가 확인해야 합니다.</p>${review.length?`<div class="review-list">${review.map(({r,i,items})=>`<div class="review-item"><div><b>${esc(r.name || r.sku || '상품')}</b><small>${esc(r.sku)} / ${esc(items.join(', '))}</small></div><button class="row-link" data-edit="${i}">확인하고 수정 →</button></div>`).join('')}</div>`:'<div class="review-clear">입력값과 수량에 표시할 확인 항목이 없습니다. 실제 표시사항과 인증 유효성은 별도로 검토해 주세요.</div>'}</div><div class="table-title"><h3>상품 ${visibleRows().length}건</h3>${filterControl()}${sortControl()}</div>${table()}<div class="bottom-actions"><button class="btn" data-go="0">← 이전</button><button class="btn primary" data-go="2">수량 대조하기 →</button></div>`;
@@ -378,12 +378,6 @@ function labelCard(r,i) {
   const missing=missingFields(r);
   return `<article class="label-card" aria-label="${esc(r.name)} 상세 편집"><div class="label-card-body">${missing.length?`<p class="needs-check">라벨에 표시되지 않는 항목: ${missing.map(k=>templateFieldNames[k]).join(', ')}</p>`:''}<button class="row-link" data-edit="${i}">상품 정보 수정</button><label class="template-apply"><span><span class="ui-icon" aria-hidden="true">&#xfbd1;</span>업체 템플릿</span> <select data-apply-template="${i}" ${busy||(!templates.length&&!r.layout)?'disabled':''}><option value="">${templates.length?'선택해 구성 적용':'저장된 템플릿 없음'}</option>${r.layout?'<option value="default">기본 라벨로 복원</option>':''}${templates.map(t=>`<option value="${t.id}">${esc(t.vendor)} / ${esc(t.name)}</option>`).join('')}</select></label><p class="applied-template">적용 중인 양식: ${templateSummary(r)}</p><div class="label-controls">${[['width','가로 (mm)',40,190,0.1],['height','세로 (mm)',25,130,0.1],['font_size','글자 (pt)',1,18,0.1]].map(([key,title,min,max,step])=>`<div class="field"><label for="layout-${i}-${key}">${title}</label><input id="layout-${i}-${key}" data-layout="${key}" data-index="${i}" type="number" min="${min}" max="${max}" step="${step}" value="${layout[key]}" ${busy?'disabled':''}></div>`).join('')}</div><div class="label-preview-wrap"><span>라벨 텍스트 수정${layout.grid?' / 격자 구성':layout.elements?' / 자유 배치 구성':''}</span>${fields}<div class="label-actions"><button class="btn" data-save-text="${i}" ${!hasDraft||busy?'disabled':''}>텍스트 저장</button><button class="btn" data-pdf-preview="${i}" ${hasDraft||busy?'disabled':''}>${previewIndex===i&&previewUrl?'PDF 미리보기 닫기':'PDF 미리보기'}</button><span data-draft-status="${i}">${hasDraft?'저장하지 않은 변경 사항':''}</span></div>${previewIndex===i&&previewUrl?`<div class="generated-preview"><div><strong>생성된 PDF 미리보기</strong><a href="${previewUrl}" target="_blank" rel="noopener">새 창으로 열기 ↗</a></div><iframe src="${previewUrl}" title="${esc(r.name)} 라벨 PDF 미리보기"></iframe><small>미리보기는 한 장입니다. 실제 PDF에는 지정된 수량이 들어갑니다.</small></div>`:''}</div></div></article>`;
 }
-function parseCSV(text) {
-  const result=[]; let row=[],cell='',quoted=false,closed=false;
-  text=text.replace(/^\uFEFF/,'');
-  for(let i=0;i<text.length;i++){const c=text[i]; if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"'){quoted=false;closed=true;}else cell+=c;}else if(c==='"'){if(cell||closed)throw Error('따옴표 형식이 올바르지 않습니다.');quoted=true;}else if(c===','){row.push(cell);cell='';closed=false;}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))result.push(row);row=[];cell='';closed=false;}else {if(closed)throw Error('따옴표 뒤에는 쉼표 또는 줄바꿈이 필요합니다.');cell+=c;}}
-  if(quoted)throw Error('닫히지 않은 따옴표가 있습니다.'); if(cell||row.length){row.push(cell);result.push(row);} return result;
-}
 function renderGridAction(trigger) {
   const selector=trigger.dataset.gridAdd!==undefined?`[data-grid-add="${trigger.dataset.gridAdd}"]`:trigger.dataset.gridRemove!==undefined?`[data-grid-remove="${trigger.dataset.gridRemove}"]`:'#'+trigger.id;
   render();
@@ -401,23 +395,23 @@ function moveBlock(from,to) {
 document.addEventListener('dragover',e=>{
   if(!e.dataTransfer.types.includes('Files'))return;
   e.preventDefault();
-  const zone=e.target.closest('.source-card,.excel-card');
+  const zone=e.target.closest('.import-source');
   e.dataTransfer.dropEffect=zone&&!busy?'copy':'none';
   if(zone&&!busy)zone.classList.add('drag-active');
 });
 document.addEventListener('dragleave',e=>{
-  const zone=e.target.closest('.source-card,.excel-card');
+  const zone=e.target.closest('.import-source');
   if(zone&&!zone.contains(e.relatedTarget))zone.classList.remove('drag-active');
 });
 document.addEventListener('drop',e=>{
   if(!e.dataTransfer.types.includes('Files'))return;
   e.preventDefault();
-  const zone=e.target.closest('.source-card,.excel-card');
+  const zone=e.target.closest('.import-source');
   if(!zone)return;
   zone.classList.remove('drag-active');
   const dropped=Array.from(e.dataTransfer.files);
   if(busy)return;
-  if(dropped.length===1&&/\.(xlsx|xlsm|xls)$/i.test(dropped[0].name))readExcel(dropped[0]);
+  if(dropped.length===1&&/\.(xlsx|xlsm|xls|csv)$/i.test(dropped[0].name))readTable(dropped[0]);
   else importPDF(dropped);
 });
 let draggedBlock=null;
@@ -533,7 +527,6 @@ document.addEventListener('click', async e=>{
   if(e.target.closest('#new-template')){if(templateDirty&&!(await showNotice('작성 중인 템플릿을 지울까요?',true)))return;templateEditing=null;templateDraft=emptyTemplate();templateMode='grid';gridSelection=[0];previousBlocks=null;templateDirty=false;studioReset();message='';render();$('#tpl-vendor').focus();return;}
   if(e.target.id==='cancel-edit'&&!busy&&await leaveProduct())render();
   if(e.target.id==='reset'&&!busy){try{const response=await api('/api/sample.pdf');const blob=await response.blob();await importPDF([new File([blob],'sample_master.pdf',{type:'application/pdf'})]);}catch(err){message=err.message;render();}}
-  if(e.target.id==='template')download('label_template.csv','\ufeff'+[...keys,'kc_required'].join(',')+'\n'+samples[0].map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')+',아니요\n','text/csv;charset=utf-8');
   if(e.target.id==='export')download('extracted_labels.json',JSON.stringify(rows,null,2),'application/json');
   if(e.target.id==='batch-apply'&&!busy){
     await applyTemplate(selectedProducts().map(({i})=>i),$('#batch-template').value);
@@ -641,7 +634,6 @@ document.addEventListener('change',async e=>{
     e.target.value='';
     await importPDF(files);
   }
-  if(e.target.id==='csv-file'&&e.target.files[0]){try{const file=e.target.files[0];if(file.size>1024*1024)throw Error('CSV 파일은 1MB 이하여야 합니다.');const parsed=parseCSV(await file.text());const headers=parsed.shift()?.map(x=>x.trim());const required=[...keys,'kc_required'];if(!headers||required.some(k=>!headers.includes(k))||new Set(headers).size!==headers.length)throw Error('CSV 열 이름을 확인해 주세요.');if(!parsed.length||parsed.length>200||parsed.some(r=>r.length!==headers.length))throw Error('CSV 행과 열을 확인해 주세요. 상품은 1~200개여야 합니다.');if(rows.length&&!(await showNotice('현재 작업을 CSV 데이터로 교체할까요?',true))){render();return;}const next=parsed.map(r=>({...Object.fromEntries(required.map(k=>[k,(r[headers.indexOf(k)]||'').trim()])),image:''}));if(await persist(next,settings,true)){drafts={};openDetails.clear();pdfPick={};pdfNames={};showSource=null;clearPreview();render();}}catch(err){message=err.message;render();}}
   if(e.target.dataset.layout){const key=e.target.dataset.layout, i=Number(e.target.dataset.index), n=Math.round(Number(e.target.value)*10)/10;const bounds={width:[40,190],height:[25,130],font_size:[1,18]};if(!Number.isFinite(n)||n<bounds[key][0]||n>bounds[key][1]){message=`${rows[i].name}의 ${e.target.previousElementSibling.textContent} 범위를 확인하세요.`;render();}else{try{const layout={...(rows[i].layout||settings),[key]:n};if(layout.grid&&(key==='width'||key==='height'))layout.grid=scaleGridAxis(layout.grid,key==='width'?'cols':'rows',n);const next=rows.map((r,index)=>index===i?{...r,layout}:r);if(await persist(next)){clearPreview();render();}}catch(err){message=err.message;render();}}}
 
 });

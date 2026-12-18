@@ -131,9 +131,9 @@ def design_import_javascript():
     return FileResponse(ROOT / 'design-import.js', headers={'Cache-Control': 'no-store'})
 
 
-@app.get('/excel.js')
-def excel_javascript():
-    return FileResponse(ROOT / 'excel.js', headers={'Cache-Control': 'no-store'})
+@app.get('/table-import.js')
+def table_import_javascript():
+    return FileResponse(ROOT / 'table-import.js', headers={'Cache-Control': 'no-store'})
 
 
 @app.get('/app.js')
@@ -708,9 +708,14 @@ def sample_xlsx():
                     headers={'Content-Disposition': 'attachment; filename="sample_products.xlsx"'})
 
 
-@app.post('/api/import-excel')
-async def import_excel(file: UploadFile = File(...), sheet: str | None = None):
-    """Read an .xlsx product list and suggest a column mapping. Nothing is saved until the browser imports the rows."""
+@app.get('/api/sample-products.csv')
+def sample_products_csv():
+    return Response(excel_import.sample_csv(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="sample_products.csv"'})
+
+
+@app.post('/api/import-table')
+async def import_table(file: UploadFile = File(...), sheet: str | None = None):
+    """Read an .xlsx or .csv product list and suggest a column mapping. Nothing is saved until the browser imports the rows."""
     name = Path((file.filename or 'products.xlsx').replace('\\', '/')).name
     if not name or len(name) > 255:
         raise HTTPException(400, '파일 이름을 확인하세요.')

@@ -311,7 +311,7 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
 
 
     async def test_excel_finds_header_below_title_and_suggests_mapping(self):
-        result = await server.import_excel(FakeUpload('vendor.xlsx', server.excel_import.sample_workbook()))
+        result = await server.import_table(FakeUpload('vendor.xlsx', server.excel_import.sample_workbook()))
         self.assertEqual((result['sheet'], result['header_row']), ('상품정보', 4))
         fields = {c['header']: c['field'] for c in result['columns']}
         self.assertEqual(fields['품번'], 'sku')
@@ -323,13 +323,24 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result['rows']), 5)
         self.assertEqual(result['rows'][0][3], '12000')
 
+    async def test_csv_uses_the_same_mapping_in_utf8_and_cp949(self):
+        data = server.excel_import.sample_csv()
+        for name, payload in [('a.csv', data), ('b.csv', data.decode('utf-8-sig').encode('cp949'))]:
+            with self.subTest(name=name):
+                result = await server.import_table(FakeUpload(name, payload))
+                self.assertEqual((result['sheet'], result['header_row'], len(result['rows'])), ('CSV', 1, 5))
+                self.assertEqual({c['header']: c['field'] for c in result['columns']}['발주수량'], 'invoice_qty')
+                self.assertEqual(result['rows'][0][2], '윈터 베어 아크릴 키링')
+        legacy = await server.import_table(FakeUpload('old.csv', ('sku,name,price_krw,spec,origin,caution,age,kc,invoice_qty,label_qty,kc_required\n' 'A-1,상품,1000,면,한국,주의,성인,,1,1,아니요\n').encode()))
+        self.assertEqual([c['field'] for c in legacy['columns']], ['sku', 'name', 'price_krw', 'spec', 'origin', 'caution', 'age', 'kc', 'invoice_qty', 'label_qty', 'kc_required'])
+
     async def test_excel_rejects_xls_and_headerless_sheets(self):
         import io
         from openpyxl import Workbook
         wb = Workbook(); wb.active.append(['가', '나']); wb.active.append([1, 2]); out = io.BytesIO(); wb.save(out)
         for name, data in [('old.xls', b'x'), ('blank.xlsx', out.getvalue()), ('broken.xlsx', b'PK-not-zip')]:
             with self.subTest(name=name), self.assertRaises(HTTPException) as caught:
-                await server.import_excel(FakeUpload(name, data))
+                await server.import_table(FakeUpload(name, data))
             self.assertEqual(caught.exception.status_code, 400)
 
 
