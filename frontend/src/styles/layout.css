@@ -1,0 +1,109 @@
+/* App shell: the header band, the page container and the workspace summary. */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+  height: var(--header-height);
+  padding: 0 max(var(--page-gutter), calc((100vw - var(--page-max)) / 2 + var(--page-gutter)));
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-brand-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand:hover { color: var(--color-brand-ink); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-ink);
+  color: var(--color-brand);
+}
+
+/* Workflow steps inside the header (workspace routes only) */
+.flow-nav { display: flex; align-items: stretch; }
+.flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-4);
+  color: var(--color-brand-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) ease;
+}
+.flow-step:hover { background: var(--color-brand-hover); color: var(--color-brand-ink); }
+.flow-step .flow-number {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.flow-step[aria-current="page"] { background: var(--color-brand-current); color: var(--color-ink-inverse); }
+.flow-step[aria-current="page"] .flow-number { background: var(--color-ink-inverse); border-color: var(--color-ink-inverse); color: var(--color-brand-current); }
+.flow-step:focus-visible { box-shadow: inset 0 0 0 2px var(--color-brand-ink); border-radius: 0; }
+
+.service-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.service-nav :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-brand-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) ease;
+}
+.service-nav :is(a, button):hover { background: var(--color-brand-hover); color: var(--color-brand-ink); }
+.service-nav [aria-current="page"] { background: rgb(255 255 255 / 0.28); }
+.service-nav :is(a, button):focus-visible { box-shadow: 0 0 0 2px var(--color-brand-ink); }
+
+.app-main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--page-gutter) var(--space-9);
+}
+
+/* Workspace summary under the header */
+.work-status { margin-bottom: var(--space-4); }
+
+@media (max-width: 1100px) {
+  .service-nav .nav-text { display: none; }
+  .service-nav :is(a, button) { padding: 0 var(--space-2); }
+}
+@media (max-width: 760px) {
+  .app-header { height: auto; flex-wrap: wrap; gap: 0 var(--space-3); padding-top: var(--space-2); }
+  .brand { min-height: 40px; }
+  .flow-nav { order: 3; width: 100%; overflow-x: auto; }
+  .flow-step { min-height: 44px; }
+  .metric + .metric { padding-left: 0; border-left: 0; }
+}
+
+#admin-access-note { inset: calc(var(--header-height) + 8px) var(--page-gutter) auto auto; }
