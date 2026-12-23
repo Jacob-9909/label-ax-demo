@@ -1,0 +1,211 @@
+/*
+ * 상품 준비 step, plus the pieces it shares with 라벨 인쇄 (step panel, product editor).
+ * Every rule is scoped under .step-fieldset (both steps' root) or a feature class.
+ */
+
+/* ---------- Step frame (both workspace steps) ---------- */
+.step-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.notice + .step-fieldset { margin-top: var(--space-4); }
+.step-fieldset .step-panel { padding: var(--space-5) var(--space-6) var(--space-6); }
+.step-fieldset .step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.step-fieldset .step-head .page-lede { margin-top: var(--space-1); }
+.step-fieldset h2:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-color: var(--color-accent-line); text-underline-offset: 6px; }
+.step-fieldset .sort-control { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.step-fieldset .sort-control .select { width: auto; min-width: 140px; }
+.step-fieldset .link-button svg { flex: none; }
+.step-fieldset iframe { width: 100%; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.step-fieldset a:has(> svg) { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+
+/* ---------- Import ---------- */
+.products-step .import-area { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.products-step .import-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-5);
+  border: 1.5px dashed var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+.products-step .import-source.drag-active { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.products-step .file-prompt { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 380px; min-width: 0; }
+.products-step .file-prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.products-step .file-prompt strong { font-size: var(--text-md); }
+.products-step .file-prompt p { margin-top: 2px; color: var(--color-ink-muted); font-size: var(--text-sm); }
+.products-step .file-prompt p span { display: inline-block; margin-left: var(--space-2); padding-left: var(--space-2); border-left: 1px solid var(--color-line); }
+.products-step .file-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.products-step .upload-label { cursor: pointer; }
+.products-step .upload-label svg { color: var(--color-accent); }
+.products-step .upload-label:has(+ input:focus-visible) { box-shadow: var(--focus-ring); }
+.products-step .upload-label.is-disabled { cursor: not-allowed; color: var(--color-ink-subtle); background: var(--color-surface-sunken); border-color: var(--color-line-soft); }
+.products-step .upload-label.is-disabled svg { color: inherit; }
+.products-step .import-source > p { flex-basis: 100%; margin: 0; font-size: var(--text-sm); }
+.products-step .import-status { display: flex; align-items: center; gap: var(--space-2); color: var(--color-ink-muted); }
+.products-step .file-origin { color: var(--color-ink-muted); }
+.products-step .table-error { color: var(--color-danger); font-weight: var(--weight-medium); }
+.products-step .source-preview { display: grid; gap: var(--space-2); }
+.products-step .source-preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.products-step .source-preview iframe { height: 60vh; }
+
+/* Column mapping */
+.products-step .table-review { display: grid; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
+.products-step .table-review-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.products-step .table-review-head h3 { font-size: var(--text-lg); }
+.products-step .table-review-head p { margin-top: var(--space-1); color: var(--color-ink-muted); font-size: var(--text-sm); }
+.products-step .sheet-pick .select { display: inline-block; width: auto; min-height: var(--control-height-sm); margin-left: 2px; }
+.products-step .mapping-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.products-step .table-notes { font-size: var(--text-sm); }
+.products-step .table-notes > summary { color: var(--color-ink); padding: var(--space-1) 0; }
+.products-step .table-notes ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: var(--color-ink-muted); display: grid; gap: var(--space-1); }
+.products-step .table-notes .table-wrap { margin-top: var(--space-2); }
+.products-step .table-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
+.products-step .table-column {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+.products-step .table-column.mapped { border-color: var(--color-accent-line); background: var(--color-accent-soft); }
+.products-step .table-column.mapping-labels { align-content: start; background: transparent; border-style: dashed; color: var(--color-ink-muted); font-size: var(--text-xs); }
+.products-step .table-column.mapping-labels span { min-height: 18px; }
+.products-step .table-column-head { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.products-step .table-column-head b {
+  display: grid; place-items: center; min-width: 22px; height: 20px; padding: 0 4px;
+  border-radius: var(--radius-xs); background: var(--color-surface); border: 1px solid var(--color-line);
+  color: var(--color-ink-muted); font-size: var(--text-2xs);
+}
+.products-step .table-column-head span, .products-step .table-column small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.products-step .table-column small { color: var(--color-ink-muted); font-size: var(--text-xs); }
+.products-step .table-column .column-reason { color: var(--color-ink-subtle); }
+.products-step .table-empty { color: var(--color-ink-subtle); }
+
+/* ---------- Product table ---------- */
+.products-step .table-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-3); }
+.products-step .table-title h3 { font-size: var(--text-lg); margin-right: auto; }
+.products-step .table-title h3 span { margin-left: var(--space-1); color: var(--color-ink-subtle); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.products-step .preparation-table .data-table th.num { text-align: right; }
+.products-step .preparation-table .data-table th.actions-col { text-align: right; }
+.products-step .preparation-row td { padding-block: var(--space-2); }
+.products-step .preparation-row.is-open td { background: var(--color-accent-soft); border-bottom-color: transparent; }
+.products-step .product-name { display: flex; align-items: center; gap: var(--space-3); min-width: 180px; }
+.products-step .product-name b { font-weight: var(--weight-semibold); }
+.products-step td.sku { color: var(--color-ink-muted); font-size: var(--text-xs); }
+.products-step td.sku > span { display: block; font-variant-numeric: tabular-nums; }
+.source-provenance { display: block; color: var(--color-ink-subtle); font-size: var(--text-2xs); }
+.products-step .qty-input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.products-step .prep-check { display: grid; gap: 2px; font-size: var(--text-sm); min-width: 120px; }
+.products-step .issue-text { color: var(--color-danger); font-weight: var(--weight-semibold); }
+.products-step .checked-text { color: var(--color-success); }
+.products-step .prep-actions { text-align: right; white-space: nowrap; }
+.products-step .prep-actions .link-button + .link-button { margin-left: var(--space-4); }
+.products-step .preparation-detail > td { padding: var(--space-4) var(--space-5) var(--space-5); background: var(--color-accent-soft); }
+.products-step .data-table tbody .preparation-detail:hover td { background: var(--color-accent-soft); }
+.products-step .preparation-detail .product-editor,
+.products-step .preparation-detail .forecast { padding: var(--space-5); border: 1px solid var(--color-accent-line); border-radius: var(--radius-md); background: var(--color-surface); }
+.products-step .empty-state.empty { padding: var(--space-7) var(--space-5); }
+.products-step .prep-footer { margin-top: var(--space-4); }
+.products-step .prep-footer .prep-next { margin-left: auto; }
+
+/* Forecast */
+.products-step .forecast { display: grid; gap: var(--space-3); max-width: 760px; }
+.products-step .forecast-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.products-step .forecast-heading h3 { font-size: var(--text-lg); }
+.products-step .forecast-heading small { margin-left: var(--space-1); color: var(--color-ink-subtle); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.products-step .forecast-help { color: var(--color-ink-muted); font-size: var(--text-sm); max-width: 70ch; }
+.products-step .forecast-more { font-size: var(--text-sm); }
+.products-step .forecast-more p { margin-top: var(--space-2); color: var(--color-ink-muted); max-width: 70ch; }
+.products-step .forecast-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.products-step .forecast-form input[type=file] { font-size: var(--text-sm); max-width: 100%; }
+.products-step .forecast-result {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-success-line);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.products-step .forecast-result strong { color: var(--color-success); margin-right: var(--space-2); }
+
+/* ---------- Product editor (상품 준비 row editor and 라벨 인쇄 full form) ---------- */
+.product-editor.compare-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }
+.product-editor .original-document { display: grid; align-content: start; gap: var(--space-2); }
+.product-editor .original-document-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.product-editor .original-document-head .source-provenance { font-size: var(--text-xs); color: var(--color-ink-muted); }
+.product-editor .original-document iframe { height: 65vh; }
+.product-editor .edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); }
+.product-editor .edit-grid .wide { grid-column: span 2; }
+.product-editor.compare-edit .edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.product-editor .editor-actions { margin-top: var(--space-5); justify-content: flex-end; }
+
+@media (max-width: 1000px) {
+  .product-editor.compare-edit { grid-template-columns: 1fr; }
+  .product-editor .original-document iframe { height: 38vh; }
+}
+
+/* ---------- Narrow screens: the table reads as one card per product ---------- */
+@media (max-width: 760px) {
+  .step-fieldset .step-panel { padding: var(--space-4); }
+  .products-step .file-prompt p span { display: block; margin: 0; padding: 0; border: 0; }
+  .products-step .file-buttons { width: 100%; }
+  .products-step .file-buttons .btn { flex: 1 1 140px; }
+  .products-step .preparation-table { overflow: visible; }
+  .products-step .preparation-table thead { display: none; }
+  .products-step .preparation-table :is(table, tbody, tr, td) { display: block; width: 100%; }
+  .products-step .preparation-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-line-soft);
+  }
+  .products-step .preparation-table tbody tr:last-child { border-bottom: 0; }
+  .products-step .preparation-row td { padding: 0; border: 0; background: none !important; text-align: left; }
+  .products-step .preparation-row td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--color-ink-subtle);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+  }
+  .products-step .preparation-row :is(.prep-name, .prep-actions, td:nth-child(6)) { grid-column: 1 / -1; }
+  .products-step .preparation-row .prep-name::before { display: none; }
+  .products-step .product-name { min-width: 0; }
+  .products-step .preparation-row .prep-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .products-step .preparation-row .prep-actions::before { display: none; }
+  .products-step .prep-actions .link-button + .link-button { margin-left: 0; }
+  .products-step .preparation-row .link-button { min-height: 44px; }
+  .products-step .qty-input { width: 100%; min-height: 44px; font-size: 16px; }
+  .products-step .preparation-detail > td { padding: var(--space-3); }
+  .products-step .preparation-detail .product-editor,
+  .products-step .preparation-detail .forecast { padding: var(--space-4); }
+  .product-editor .edit-grid, .product-editor.compare-edit .edit-grid { grid-template-columns: 1fr; }
+  .product-editor .edit-grid .wide { grid-column: auto; }
+  .product-editor :is(input, select) { min-height: 44px; font-size: 16px !important; }
+  .products-step .prep-footer .btn { flex: 1 1 auto; }
+  .products-step .prep-footer .prep-next { flex-basis: 100%; margin-left: 0; }
+  .products-step .table-title .sort-control { margin-left: auto; }
+  .products-step .table-title h3 { flex-basis: 100%; }
+}

@@ -1,0 +1,158 @@
+/* 라벨 인쇄 step. All rules are scoped under .printing-step. */
+
+/* ---------- Heading toolbar: title, totals, the two print actions ---------- */
+.printing-step .output-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-2); }
+.printing-step .output-heading h2 { white-space: nowrap; }
+.printing-step .print-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-5); color: var(--color-ink-muted); font-size: var(--text-sm); }
+.printing-step .print-summary strong { margin-left: var(--space-1); color: var(--color-ink); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.printing-step .print-actions { margin-left: auto; flex-wrap: nowrap; }
+
+/* Issue summary */
+.printing-step .print-status { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
+.printing-step .print-status:empty { display: none; }
+.printing-step .print-issue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); }
+.printing-step .print-issue > svg { flex: none; }
+.printing-step .print-error { color: var(--color-danger); }
+.printing-step .print-warning { color: var(--color-warning); }
+.printing-step .print-issue .issue-toggle { min-height: 28px; color: inherit; font-weight: var(--weight-medium); }
+.printing-step .print-issue .issue-toggle b { color: var(--color-accent); font-weight: var(--weight-semibold); }
+.printing-step .print-issue .issue-toggle:hover b { text-decoration: underline; }
+.printing-step .issue-products { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); width: 100%; max-height: 148px; overflow: auto; padding-left: 24px; }
+
+/* ---------- Group suggestions ---------- */
+.printing-step .group-panel { margin-bottom: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.printing-step .group-panel > summary { padding: var(--space-3) var(--space-4); font-size: var(--text-sm); }
+.printing-step .group-panel > summary:hover { background: var(--color-surface-hover); border-radius: var(--radius-md); }
+.printing-step .group-body { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); font-size: var(--text-sm); }
+.printing-step .group-option { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-line-soft); }
+.printing-step .group-option ul { flex-basis: 100%; margin: 0; padding-left: var(--space-5); color: var(--color-ink-muted); }
+.printing-step .group-apply { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* ---------- Batch controls above the list ---------- */
+.printing-step .batch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding-top: var(--space-4); margin-bottom: var(--space-3); border-top: 1px solid var(--color-line-soft); }
+.printing-step .pick-all { font-weight: var(--weight-semibold); }
+.printing-step .batch-apply { display: flex; gap: var(--space-2); }
+.printing-step .batch-apply .select { width: auto; min-width: 180px; }
+.printing-step .batch-result { color: var(--color-success); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.printing-step .batch-result:empty { display: none; }
+.printing-step .batch-controls .sort-control { margin-left: auto; }
+
+/* ---------- Print target list ---------- */
+.printing-step .pdf-target-list { position: relative; overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); container-type: inline-size; }
+.printing-step .target-columns,
+.printing-step .pdf-target {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.35fr) minmax(100px, 0.55fr) 64px minmax(160px, 1fr) minmax(180px, 1.1fr) 96px;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  min-width: 900px;
+}
+.printing-step .target-columns { background: var(--color-surface-sunken); border-bottom: 1px solid var(--color-line); color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.printing-step .target-columns > span { padding: var(--space-2) 0; }
+.printing-step .target-columns > span:first-child { padding-left: 26px; }
+.printing-step .target-columns > span:nth-child(3), .printing-step .target-qty { text-align: right; }
+.printing-step .target-columns > span:last-child { text-align: center; }
+.printing-step .pdf-target { min-height: 56px; background: var(--color-surface); border-top: 1px solid var(--color-line-soft); scroll-margin-top: calc(var(--header-height) + var(--space-3)); transition: background-color var(--duration-fast) ease; }
+.printing-step .target-columns + .pdf-target { border-top: 0; }
+.printing-step .pdf-target:hover { background: var(--color-surface-hover); }
+.printing-step .pdf-target.is-open { background: var(--color-accent-soft); }
+.printing-step .pdf-target.is-located { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.printing-step .pdf-target-pick { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2) 0; cursor: pointer; }
+.printing-step .pdf-target-pick input { width: 16px; height: 16px; margin: 0; flex: none; }
+.printing-step .pdf-target-pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-semibold); }
+.printing-step .pdf-target.is-unpicked :is(.pdf-target-pick b, .target-qty) { color: var(--color-ink-subtle); }
+.printing-step .target-sku { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.printing-step .target-qty { font-size: var(--text-md); }
+.printing-step .target-details { min-width: 0; }
+.printing-step .applied-template-select { font-weight: var(--weight-medium); text-overflow: ellipsis; }
+.printing-step .pdf-target-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--text-xs); color: var(--color-ink-muted); }
+.printing-step .pdf-target-name .input { flex: 1; min-width: 0; }
+.printing-step .pdf-ext { color: var(--color-ink-subtle); }
+.printing-step .target-footer { position: sticky; right: 0; align-self: stretch; display: grid; place-items: center; background: inherit; }
+.printing-step .target-columns > span:last-child { position: sticky; right: 0; background: inherit; }
+.printing-step .target-footer .link-button { min-height: 40px; }
+.printing-step .target-footer .chevron { transition: rotate var(--duration-fast) ease; }
+.printing-step .target-footer [aria-expanded="true"] .chevron { rotate: 180deg; }
+
+/* ---------- 상세 편집 panel ---------- */
+.printing-step .label-detail { position: sticky; left: 0; padding: var(--space-4); background: var(--color-accent-soft); border-top: 1px solid var(--color-accent-line); border-bottom: 1px solid var(--color-accent-line); }
+.printing-step .label-card {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-accent-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.printing-step .label-card-side { display: grid; gap: var(--space-3); justify-items: start; }
+.printing-step .needs-check { width: 100%; }
+.printing-step .applied-template { display: grid; gap: 2px; font-size: var(--text-sm); }
+.printing-step .applied-template > span:first-child { color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.printing-step .applied-template-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.printing-step .applied-template-edit small { color: var(--color-ink-subtle); font-size: var(--text-xs); }
+.printing-step .label-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+.printing-step .label-preview-wrap { display: grid; gap: var(--space-3); min-width: 0; }
+.printing-step .label-preview-title { color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.printing-step .label-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); }
+.printing-step .label-edit-template-free { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.printing-step .label-edit-template-grid { gap: 1px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--color-line); }
+.printing-step .label-template-cell { min-width: 0; padding: var(--space-2); background: var(--color-surface); }
+.printing-step .label-edit-field { display: grid; gap: 4px; min-width: 0; font-size: var(--text-xs); }
+.printing-step .label-edit-field > span { color: var(--color-ink-muted); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.printing-step .label-slot-note, .printing-step .label-empty { color: var(--color-ink-subtle); font-size: var(--text-xs); }
+.printing-step .label-empty { display: grid; place-items: center; height: 100%; }
+.printing-step .label-static { display: grid; gap: 2px; font-size: var(--text-xs); }
+.printing-step .label-static span { color: var(--color-ink-subtle); font-weight: var(--weight-semibold); }
+.printing-step .label-static strong { font-weight: var(--weight-medium); color: var(--color-ink); }
+.printing-step .label-copy { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-line-soft); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.printing-step .label-copy .field-hint { margin: 0; }
+.printing-step .label-actions { gap: var(--space-2) var(--space-3); }
+.printing-step .draft-status { color: var(--color-warning); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.printing-step .generated-preview { display: grid; gap: var(--space-2); }
+.printing-step .generated-preview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+.printing-step .generated-preview iframe { height: 420px; }
+.printing-step .generated-preview small { color: var(--color-ink-subtle); font-size: var(--text-xs); }
+
+/* ---------- Footer, empty state ---------- */
+.printing-step .print-footer { justify-content: space-between; margin-top: var(--space-4); }
+.printing-step .print-empty { display: grid; justify-items: start; gap: var(--space-3); }
+.printing-step .print-empty .page-lede { margin: 0; }
+
+/* The list turns into stacked cards when its box is narrow. */
+@container (max-width: 860px) {
+  .printing-step .target-columns { display: none; }
+  .printing-step .pdf-target {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3);
+  }
+  .printing-step .pdf-target-pick { grid-area: 1 / 1; padding: 0; }
+  .printing-step .target-qty { grid-area: 1 / 2; }
+  .printing-step .target-sku { grid-area: 2 / 1; padding-left: 28px; }
+  .printing-step .target-details { grid-area: 3 / 1; }
+  .printing-step .target-footer { position: static; grid-area: 2 / 2 / 4 / 3; }
+  .printing-step .pdf-target-name { grid-area: 4 / 1 / 5 / -1; }
+  .printing-step .label-detail { padding: var(--space-3); }
+}
+
+@media (max-width: 1100px) {
+  .printing-step .label-card { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .printing-step .print-actions { margin-left: 0; width: 100%; }
+  .printing-step .print-actions .btn { flex: 1 1 0; padding-inline: var(--space-2); }
+  .printing-step .batch-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); }
+  .printing-step .batch-apply { grid-column: 1 / -1; }
+  .printing-step .batch-apply .select { flex: 1; min-width: 0; }
+  .printing-step .batch-controls .sort-control { grid-column: 1 / -1; margin: 0; }
+  .printing-step .batch-controls .sort-control .select { flex: 1; }
+  .printing-step .label-card { padding: var(--space-4); }
+  .printing-step .label-controls { grid-template-columns: 1fr 1fr; }
+  .printing-step :is(.pdf-target-name .input, .batch-controls .select, .label-card .input, .label-card .textarea) { min-height: 44px; font-size: 16px; }
+  .printing-step .generated-preview iframe { height: 60vh; }
+  .printing-step .print-footer .btn { flex: 1 1 auto; }
+}
