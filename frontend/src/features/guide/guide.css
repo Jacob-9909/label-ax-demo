@@ -1,0 +1,70 @@
+/* 이용 가이드: a reading surface, one column at a comfortable measure. */
+.guide-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-top: var(--space-4);
+}
+.guide-page .guide-head { padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-line); }
+.guide-page .guide-head .page-title { font-size: var(--text-3xl); }
+.guide-page .guide-lede { margin-top: var(--space-2); color: var(--color-ink-muted); font-size: var(--text-lg); max-width: 70ch; }
+
+.guide-page .guide-section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-7) 0 var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+}
+.guide-page .guide-section-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xl); }
+.guide-page .guide-section-title svg { color: var(--color-accent); flex: none; }
+.guide-page .guide-section p {
+  max-width: 70ch;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  line-height: 1.75;
+}
+.guide-page .guide-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--duration-fast) ease;
+}
+.guide-page .guide-link:hover { text-decoration-color: currentColor; }
+.guide-page .guide-link svg { transition: translate var(--duration-normal) var(--ease-out); }
+.guide-page .guide-link:hover svg { translate: 2px 0; }
+
+/* Storage details */
+.guide-page .guide-db { padding: var(--space-5) 0; border-bottom: 1px solid var(--color-line); }
+.guide-page .guide-db > summary { min-height: 36px; color: var(--color-ink); font-size: var(--text-md); }
+.guide-page .guide-db > summary:hover { color: var(--color-accent); }
+.guide-page .guide-db-body { display: grid; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-sm); }
+.guide-page .guide-db-body > p { color: var(--color-ink-muted); max-width: 70ch; }
+.guide-page .guide-db-body .loading-block { justify-content: flex-start; padding: var(--space-3) 0; }
+.guide-page .db-stats { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); }
+.guide-page .db-stats .metric strong { font-size: var(--text-md); }
+.guide-page .db-source { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-page .db-heading { margin-top: var(--space-4); font-size: var(--text-md); font-family: var(--font-mono); letter-spacing: 0; }
+.guide-page .db-heading small { margin-left: var(--space-2); font-family: var(--font-sans); font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+.guide-page .data-table code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-accent-ink); }
+
+.guide-page .guide-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+.guide-page .guide-footer a { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 700px) {
+  .guide-page { padding-top: 0; }
+  .guide-page .guide-head .page-title { font-size: var(--text-2xl); }
+  .guide-page .guide-lede, .guide-page .guide-section p { font-size: var(--text-md); }
+  .guide-page .guide-section { padding: var(--space-6) 0 var(--space-5); }
+  .guide-page .db-stats .metric + .metric { padding-left: 0; border-left: 0; }
+}
