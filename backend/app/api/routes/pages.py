@@ -1,138 +1,55 @@
-"""HTML pages and browser assets."""
-from fastapi import APIRouter, Request
+"""The React app (frontend/dist) and the few static files served outside it."""
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
-from app.core.paths import PDF_DEMO, WEB_PAGES, WEB_STATIC
+from app.core import paths
 from app.core.security import admin_only
 
 router = APIRouter()
 
-
-def workspace_page(request: Request, filename: str):
-    """Render the same service navigation on every authenticated page."""
-    html = (WEB_PAGES / filename).read_text(encoding='utf-8')
-    user = request.state.user
-    entries = []
-    if user:
-        for path, title, icon in (
-            ('/', '작업실', ''),
-            ('/tickets', '개선 요청', 'i-ticket'),
-            ('/guide', '이용 가이드', 'i-book-2'),
-            ('/admin', '관리자 현황', 'i-layout-dashboard'),
-            ('/account', '내 계정', 'i-user-circle'),
-        ):
-            classes = f' class="with-icon {icon}"' if icon else ''
-            current = ' aria-current="page"' if path == request.url.path else ''
-            if path == '/admin' and not user['is_admin']:
-                entries.append(f'<button type="button"{classes} popovertarget="admin-access-note">{title}</button>')
-            else:
-                entries.append(f'<a href="{path}"{classes}{current}>{title}</a>')
-        html = html.replace('<!-- admin-access-note -->', (
-            '<div id="admin-access-note" popover role="status">관리자 계정에서만 관리자 현황을 열 수 있습니다.</div>'
-            if not user['is_admin'] else ''
-        ))
-    if not user:
-        html = html.replace('<nav class="top-nav service-menu"', '<nav hidden class="top-nav service-menu"')
-    html = html.replace('<!-- service-menu -->', '\n      '.join(entries))
-    return HTMLResponse(html, headers={'Cache-Control':'no-store'})
+# Client-side routes. The authentication middleware redirects signed-out visitors to /login first.
+APP_ROUTES = ('/', '/labels', '/templates', '/tickets', '/guide', '/account', '/login')
+NOT_BUILT = ('<!doctype html><meta charset="utf-8"><title>라벨 작업실</title>'
+             '<p>화면 파일이 없습니다. <code>cd frontend &amp;&amp; npm ci &amp;&amp; npm run build</code>를 실행한 뒤 '
+             '서버를 다시 시작하세요.</p>')
 
 
-@router.get('/')
-def index(request: Request):
-    return workspace_page(request, 'index.html')
+def app_page():
+    index = paths.FRONTEND_DIST / 'index.html'
+    if not index.is_file():
+        return HTMLResponse(NOT_BUILT, status_code=503, headers={'Cache-Control': 'no-store'})
+    return FileResponse(index, media_type='text/html', headers={'Cache-Control': 'no-store'})
 
 
-@router.get('/guide')
-def guide(request: Request):
-    return workspace_page(request, 'guide.html')
+for route in APP_ROUTES:
+    router.add_api_route(route, app_page, methods=['GET'], include_in_schema=False)
 
 
-@router.get('/tickets')
-def ticket_page(request: Request):
-    return workspace_page(request, 'tickets.html')
+@router.get('/admin', dependencies=[admin_only], include_in_schema=False)
+def admin_page():
+    return app_page()
 
 
-@router.get('/tickets.js')
-def ticket_script():
-    return FileResponse(WEB_STATIC / 'js' / 'tickets.js')
+@router.get('/assets/{name}', include_in_schema=False)
+def asset(name: str):
+    """Hashed build output from Vite. File names change with their content, so they can be cached for a year."""
+    root = (paths.FRONTEND_DIST / 'assets').resolve()
+    file = (root / name).resolve()
+    if file.parent != root or not file.is_file():
+        raise HTTPException(404, '파일을 찾을 수 없습니다.')
+    return FileResponse(file, headers={'Cache-Control': 'public, max-age=31536000, immutable'})
 
 
 @router.get('/favicon.ico', include_in_schema=False)
 def favicon():
-    return FileResponse(WEB_STATIC / 'assets' / 'favicon.ico', media_type='image/x-icon')
+    return FileResponse(paths.FRONTEND_DIST / 'favicon.ico', media_type='image/x-icon')
 
 
-@router.get('/DemoHangul.woff2')
+@router.get('/DemoHangul.woff2', include_in_schema=False)
 def webfont():
-    return FileResponse(PDF_DEMO / 'assets/DemoHangul.woff2', media_type='font/woff2')
+    return FileResponse(paths.PDF_DEMO / 'assets/DemoHangul.woff2', media_type='font/woff2')
 
 
-@router.get('/FONT-LICENSE.txt')
+@router.get('/FONT-LICENSE.txt', include_in_schema=False)
 def font_license():
-    return FileResponse(PDF_DEMO / 'assets/FONT-LICENSE.txt', media_type='text/plain')
-
-
-@router.get('/style.css')
-def stylesheet():
-    return FileResponse(WEB_STATIC / 'css' / 'style.css', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/guide.js')
-def guide_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'guide.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/grid.js')
-def grid_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'grid.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/geometry.js')
-def geometry_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'geometry.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/studio.js')
-def studio_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'studio.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/design-import.js')
-def design_import_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'design-import.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/table-import.js')
-def table_import_javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'table-import.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/app.js')
-def javascript():
-    return FileResponse(WEB_STATIC / 'js' / 'app.js', headers={'Cache-Control': 'no-store'})
-
-
-@router.get('/admin', dependencies=[admin_only])
-def admin_page(request: Request):
-    return workspace_page(request, 'admin.html')
-
-
-@router.get('/admin.js', dependencies=[admin_only])
-def admin_script():
-    return FileResponse(WEB_STATIC / 'js' / 'admin.js')
-
-
-@router.get('/login')
-@router.get('/account')
-def account_page(request: Request):
-    return workspace_page(request, 'accounts.html')
-
-
-@router.get('/accounts.js')
-def account_script():
-    return FileResponse(WEB_STATIC / 'js' / 'accounts.js')
-
-
-@router.get('/accounts.css')
-def account_css():
-    return FileResponse(WEB_STATIC / 'css' / 'accounts.css')
+    return FileResponse(paths.PDF_DEMO / 'assets/FONT-LICENSE.txt', media_type='text/plain')

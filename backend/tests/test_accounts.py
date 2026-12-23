@@ -3,13 +3,16 @@ import base64
 import io
 import os
 import secrets
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import main
+from app.core import paths
 from app.db import database as db
 from app.db import schema as db_schema
 from app.services import samples
@@ -21,7 +24,13 @@ class AccountTest(unittest.TestCase):
         schema = 'test_accounts_' + secrets.token_hex(8)
         db.sql(f'CREATE SCHEMA {schema};')
         self.addCleanup(db.sql, f'DROP SCHEMA {schema} CASCADE;')
-        with patch.dict(os.environ, PGOPTIONS=f'-c search_path={schema}'):
+        dist = tempfile.TemporaryDirectory()
+        self.addCleanup(dist.cleanup)
+        (Path(dist.name) / 'assets').mkdir()
+        (Path(dist.name) / 'index.html').write_text('<!doctype html><div id="root"></div>', encoding='utf-8')
+        (Path(dist.name) / 'assets' / 'app.js').write_text('console.log(1)', encoding='utf-8')
+        (Path(dist.name) / 'favicon.ico').write_bytes(b'ico')
+        with patch.dict(os.environ, PGOPTIONS=f'-c search_path={schema}'), patch.object(paths, 'FRONTEND_DIST', Path(dist.name)):
             db_schema.init_db()
             db_schema.init_db()
             self.check_permissions()
@@ -49,12 +58,18 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(member.get('/api/users').status_code, 403)
         self.assertEqual(member.post('/api/users', json=owner).status_code, 403)
         self.assertEqual(member.get('/api/trash').json(), [])
-        for url in ('/', '/guide', '/account', '/tickets', '/style.css', '/accounts.css',
-                    '/app.js', '/grid.js', '/geometry.js', '/studio.js', '/design-import.js',
-                    '/table-import.js', '/guide.js', '/accounts.js', '/tickets.js',
-                    '/favicon.ico', '/DemoHangul.woff2'):
+        for url in ('/', '/labels', '/templates', '/guide', '/account', '/tickets', '/login',
+                    '/assets/app.js', '/favicon.ico', '/DemoHangul.woff2'):
             self.assertEqual(member.get(url).status_code, 200, url)
-        self.assertIn('개선 요청', member.get('/tickets').text)
+        self.assertEqual(browser().get('/assets/%2e%2e').status_code, 404)
+        self.assertIn('immutable', member.get('/assets/app.js').headers['cache-control'])
+        self.assertEqual(member.get('/').headers['cache-control'], 'no-store')
+        self.assertEqual(browser().get('/assets/app.js').status_code, 200)
+        self.assertEqual(browser().get('/labels', follow_redirects=False).headers['location'], '/login?next=/labels')
+        redirect = browser().get('/labels?view=sheet&sort=name', follow_redirects=False)
+        self.assertEqual(redirect.headers['location'], '/login?next=/labels%3Fview%3Dsheet%26sort%3Dname')
+        self.assertEqual(redirect.headers['cache-control'], 'no-store')
+        self.assertIn('<div id="root">', member.get('/tickets').text)
         self.assertEqual(browser().get('/tickets', follow_redirects=False).status_code, 303)
         ticket = member.post('/api/tickets', json={
             'kind':'bug', 'title':"인쇄 오류 'A'", 'description':'인쇄 단계를 확인해 주세요.'
@@ -153,24 +168,11 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(member.get('/api/events').status_code, 401)
         self.assertEqual(member.post('/api/login', json=user).status_code, 200)
         self.assertEqual(member.get('/api/events').status_code, 403)
-        for url in ('/admin', '/admin.js', '/api/admin/usage'):
+        for url in ('/admin', '/api/admin/usage'):
             self.assertEqual(member.get(url).status_code, 403, url)
         self.assertEqual(browser().get('/admin', follow_redirects=False).status_code, 303)
         self.assertEqual(browser().get('/api/admin/usage').status_code, 401)
-        self.assertIn('관리자 현황', admin.get('/admin').text)
-        labels = ['작업실</a>', '개선 요청</a>', '이용 가이드</a>', '관리자 현황', '내 계정</a>']
-        for client, pages in ((member, ('/', '/tickets', '/guide', '/account')),
-                              (admin, ('/', '/tickets', '/guide', '/admin', '/account'))):
-            for path in pages:
-                html = client.get(path).text
-                nav = html.split('<nav class="top-nav service-menu"', 1)[1].split('</nav>', 1)[0]
-                positions = [nav.index(label) for label in labels]
-                self.assertEqual(positions, sorted(positions))
-                self.assertEqual('href="/admin"' in nav, client is admin)
-                self.assertEqual('popovertarget="admin-access-note"' in nav, client is member)
-                self.assertEqual('id="admin-access-note"' in html, client is member)
-
-        self.assertEqual(admin.get('/admin.js').status_code, 200)
+        self.assertIn('<div id="root">', admin.get('/admin').text)
         self.assertEqual(admin.get('/api/admin/usage?days=5').status_code, 422)
         usage = admin.get('/api/admin/usage?days=7')
         self.assertEqual(usage.status_code, 200, usage.text)

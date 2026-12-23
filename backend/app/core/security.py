@@ -3,6 +3,7 @@ import hashlib
 import json
 import secrets
 import time
+from urllib.parse import quote
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -13,8 +14,12 @@ from app.db import database as db
 from app.db.database import actor_id
 
 COOKIE = 'label_session'
-PUBLIC = {'/login', '/accounts.js', '/accounts.css', '/style.css', '/favicon.ico',
-          '/DemoHangul.woff2', '/api/login', '/api/setup', '/api/session'}
+PUBLIC = {'/login', '/favicon.ico', '/DemoHangul.woff2', '/api/login', '/api/setup', '/api/session'}
+PAGES = ('/', '/labels', '/templates', '/guide', '/account', '/tickets', '/admin')
+
+
+def is_public(path):
+    return path in PUBLIC or path.startswith('/assets/')
 
 
 def session_digest(request):
@@ -38,14 +43,17 @@ async def authenticate(request, call_next):
         if (origin and origin != str(request.base_url).rstrip('/')) or request.headers.get('sec-fetch-site') in ('cross-site','same-site'):
             return JSONResponse({'detail':'외부 사이트에서 보낸 요청입니다.'}, status_code=403)
     user = None
-    if path not in PUBLIC or path == '/api/session':
+    public = is_public(path)
+    if not public or path == '/api/session':
         try:
             user = await run_in_threadpool(find_user, request)
         except HTTPException as exc:
             return JSONResponse({'detail':exc.detail}, status_code=exc.status_code)
-    if not user and path not in PUBLIC:
-        if path in ('/', '/guide', '/account', '/tickets', '/admin'):
-            return RedirectResponse('/login', status_code=303)
+    if not user and not public:
+        if path in PAGES:
+            target = path + ('?' + request.url.query if request.url.query else '')
+            login = '/login' if target == '/' else '/login?next=' + quote(target, safe='/')
+            return RedirectResponse(login, status_code=303, headers={'Cache-Control': 'no-store'})
         return JSONResponse({'detail':'로그인이 필요합니다.'}, status_code=401)
     expected_user = request.headers.get('x-label-user')
     if expected_user and (not user or expected_user != str(user['id'])):
@@ -67,7 +75,7 @@ async def authenticate(request, call_next):
             await safe_record_event(current['id'] if current else None, event, target, status,
                                     min(round((time.monotonic() - started) * 1000), 2147483647))
         actor_id.reset(token)
-    response.headers['Cache-Control'] = 'no-store'
+    response.headers.setdefault('Cache-Control', 'no-store')
     response.headers['X-Frame-Options'] = 'SAMEORIGIN'
     return response
 

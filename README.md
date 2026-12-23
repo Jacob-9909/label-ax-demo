@@ -4,13 +4,15 @@
 
 ## 실행
 
-필요한 것: Python 3, `psql`, Podman과 `podman-compose`, 그리고 `.venv`와 OCR 모델이 준비된 `../korean-pdf-demo`.
+필요한 것: Python 3, `psql`, Podman과 `podman-compose`, Node.js 22 이상과 npm, 그리고 `.venv`와 OCR 모델이 준비된 `../korean-pdf-demo`.
 
 글자 위치 탐지는 PP-OCRv6 small ONNX 모델을 쓰고, 한글 인식은 `korean-pdf-demo`의 PP-OCRv5 mobile 모델을 씁니다. 최초 실행 시 `start.sh`가 약 9.5MiB의 탐지 모델을 내려받아 검증합니다. 모델은 [RapidOCR 모델 저장소](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx)에서 제공하며 Apache-2.0 라이선스를 따릅니다. 출처와 라이선스는 `models/`에 포함되어 있습니다.
 
 ```bash
 ./start.sh
 ```
+
+`start.sh`는 `frontend/dist`가 없거나 화면 소스보다 오래되면 `npm run build`로 화면을 먼저 빌드합니다. 의존성이 없거나 잠금 파일이 바뀌었으면 먼저 `npm ci`를 실행합니다.
 
 http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p ax-label -f compose.yaml down`으로 끕니다. `down -v`는 데이터를 지우므로 쓰지 마세요.
 
@@ -28,27 +30,42 @@ http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p
 
 | 경로 | 내용 |
 | --- | --- |
-| `backend/app/api/routes/` | 기능별 API 라우터 (계정, 작업 공간, 가져오기, 템플릿, 인쇄, 개선 요청, 관리자) |
+| `backend/app/main.py` | FastAPI 앱 생성, 인증 미들웨어, 라우터 등록, 시작 시 DB 마이그레이션 |
+| `backend/app/api/routes/` | 기능별 API 라우터 (계정, 작업 공간, 가져오기, 템플릿, 인쇄, 개선 요청, 관리자, 화면 파일) |
 | `backend/app/services/` | 상품 가져오기, PDF 생성, OCR, 엑셀, 디자인 분석, 발주량 예측 |
-| `backend/app/core/`, `db/`, `schemas/` | 인증 미들웨어와 이벤트, DB 접근과 스키마, 요청 모델 |
+| `backend/app/core/`, `db/`, `schemas/` | 인증과 이벤트 기록, DB 접근과 스키마, 요청 모델 |
 | `backend/tests/` | PDF, 계정 권한, 발주량 예측 테스트 |
-| `web/pages/` | 작업실, 이용 가이드, 계정, 개선 요청 HTML |
-| `web/static/` | 브라우저 스크립트, 스타일시트, 아이콘 |
-| `tests/frontend/` | 격자와 자유 배치 테스트, Playwright 작업 흐름 테스트 |
+| `frontend/src/app/` | 라우터, 상단 메뉴, 로그인 세션, 확인 대화상자 |
+| `frontend/src/features/` | 화면별 코드: `products`(상품 준비), `printing`(라벨 인쇄), `studio`(템플릿 관리), `workspace`(세 단계가 함께 쓰는 상태), `tickets`, `guide`, `admin`, `account` |
+| `frontend/src/lib/` | API 클라이언트, 격자와 자유 배치 계산, 공용 타입 |
+| `frontend/src/styles/` | 디자인 토큰, 기본 스타일, 공용 컴포넌트 스타일 |
+| `frontend/tests/` | Vitest 단위 테스트(`unit/`), Playwright 화면 테스트(`e2e/`) |
 | `models/` | OCR 탐지 모델 다운로드와 라이선스 |
 | `examples/` | 서버 없이 열 수 있는 데모 |
 | `docs/` | 상세 사용법과 운영 참고 사항 |
 
-루트의 `start.sh`가 `backend/`에서 `app.main:app`을 실행합니다. 기존 페이지와 API 주소로 접속할 수 있습니다.
+FastAPI 서버는 `/api/*`와 빌드된 React 앱(`frontend/dist`)을 함께 제공합니다. 화면 주소는 `/`(상품 준비), `/labels`(라벨 인쇄), `/templates`(템플릿 관리), `/tickets`, `/guide`, `/admin`, `/account`, `/login`입니다. 예전 주소 `/#labels`, `/#templates`는 새 주소로 이동합니다.
+
+## 화면 개발
+
+```bash
+./start.sh                                   # 백엔드 :8088
+cd frontend && npm ci && npm run dev         # Vite 개발 서버 :5173, /api는 :8088로 전달
+```
+
+다른 백엔드를 쓰려면 `LABEL_API=http://127.0.0.1:8099 npm run dev`처럼 지정합니다. 개발 서버는 백엔드의 출처 검사를 통과하도록 `Origin` 헤더를 바꿔 전달합니다.
 
 ## 테스트
 
 ```bash
 (cd backend && ../../korean-pdf-demo/.venv/bin/python -m unittest discover -s tests -t . -v)
-node tests/frontend/test_grid.js
-node tests/frontend/test_geometry.js
-node tests/frontend/test_editor.cjs   # Playwright Chromium 필요
+cd frontend
+npm run typecheck
+npm test                                     # Vitest 단위 테스트
+npm run test:e2e                             # Playwright, API는 테스트 안에서 가짜 응답으로 대체
 ```
+
+Playwright는 Chromium이 필요합니다(`npx playwright install chromium`). 시스템에 `libnss3` 등이 없으면 `npx playwright install-deps chromium`으로 설치합니다.
 
 ## 로그인과 계정 관리
 
