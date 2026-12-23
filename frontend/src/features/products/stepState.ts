@@ -14,9 +14,32 @@ export type Drafts = Record<number, Record<string, string>>;
 /** A generated one-label PDF preview. It belongs to the revision it was made from. */
 export interface Preview { index: number; url: string; revision: number }
 
-export interface ForecastItem { sku: string; weeks: number; method: string | null; quantity: number | null; mae?: number | null }
+export interface ForecastPoint { week: string; quantity: number; method?: string }
+const FORECAST_METHODS: Record<string, string> = {
+  weekly: '릿지 회귀 (최근 4주 통계)',
+  calendar: '릿지 회귀 (최근 4주 통계와 월초 여부)',
+  annual: '릿지 회귀 (최근 4주 통계, 월초 여부, 연간 주기)',
+  lightgbm: 'LightGBM 회귀 (직전 4주 실적)',
+  mean: '최근 4주 평균', trend: '선형 추세', seasonal: '52주 전 실적', factors: '릿지 회귀 (행사와 재고)',
+};
+export function forecastMethodName(method: string) {
+  return method.startsWith('lag-') ? `시차 릿지 회귀 (${method.slice(4)}주 전 실적)` : FORECAST_METHODS[method] ?? method;
+}
+export interface ForecastItem {
+  sku: string;
+  weeks: number;
+  method: string | null;
+  quantity: number | null;
+  mae?: number | null;
+  trials?: number;
+  validation_weeks?: number;
+  history?: ForecastPoint[];
+  backtest?: ForecastPoint[];
+  backtest_mae?: number | null;
+  comparison?: { method: string; mae: number; setting?: number | null }[];
+}
 export interface ForecastData { week: string; results: ForecastItem[] }
-export interface ForecastResult { revision: number; data: ForecastData }
+export interface ForecastResult { revision: number; data: ForecastData; sampleSku?: string }
 
 const KEYS = {
   sort: 'products:sort',

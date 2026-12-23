@@ -67,12 +67,24 @@ def shares():
        WHERE s.expires_at>now() AND u.disabled_at IS NULL) s;"""))
 
 
-@router.post('/api/templates/{template_id}/share') # 이 부분에서 비효율이 발생하는 건 아닌지?
+@router.post('/api/templates/{template_id}/share')
 def share_template(template_id: int):
-    result = db.sql(f"""INSERT INTO label_template_shares(user_id,vendor,name,layout)
-       SELECT user_id,vendor,name,layout FROM label_templates WHERE id={template_id}
-       AND user_id=nullif(current_setting('label.actor_id',true),'')::bigint AND deleted_at IS NULL
-       RETURNING row_to_json(label_template_shares);""")
+    owned_template = f"id={template_id} AND user_id=nullif(current_setting('label.actor_id',true),'')::bigint AND deleted_at IS NULL"
+    # Read active shares in a new statement after taking the template lock.
+    result = db.sql(f"""BEGIN ISOLATION LEVEL READ COMMITTED;
+       DO $$ BEGIN PERFORM 1 FROM label_templates WHERE {owned_template} FOR UPDATE; END $$;
+       WITH source AS (SELECT id,user_id,vendor,name,layout FROM label_templates WHERE {owned_template}),
+       active AS (
+         SELECT to_jsonb(s)-'template_id' AS share FROM label_template_shares s JOIN source t ON t.id=s.template_id
+         WHERE s.expires_at>statement_timestamp()
+       ), created AS (
+         INSERT INTO label_template_shares(template_id,user_id,vendor,name,layout,created_at,expires_at)
+         SELECT id,user_id,vendor,name,layout,statement_timestamp(),statement_timestamp()+interval '24 hours'
+         FROM source WHERE NOT EXISTS (SELECT 1 FROM active)
+         RETURNING to_jsonb(label_template_shares)-'template_id' AS share
+       )
+       SELECT share FROM active UNION ALL SELECT share FROM created;
+       COMMIT;""")
     if not result:
         raise HTTPException(404, '템플릿을 찾을 수 없습니다.')
     return json.loads(result)

@@ -41,7 +41,7 @@ const puts = (calls: MockCall[]) => calls.filter(c => c.method === 'PUT' && c.pa
 test('product table shows flags and thumbnails and fits narrow screens', async ({ page }) => {
   const errors = pageErrors(page);
   await workspace(page, fixtureRows());
-  await page.goto('/');
+  await page.goto('/products');
   await expect(page.locator('.preparation-row')).toHaveCount(3);
   await expect(page.locator('.source-card')).toHaveCount(0);
   for (const width of [1280, 390, 320]) {
@@ -58,7 +58,7 @@ test('product editor marks fields, keeps the draft on failure and guards leaving
   const errors = pageErrors(page);
   const { state, calls } = await workspace(page, fixtureRows());
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto('/');
+  await page.goto('/products');
   await page.getByRole('button', { name: '상품 정보 수정' }).first().click();
   await expect(page.locator('.preparation-detail #edit-form')).toBeVisible();
   await expect(page.locator('#f-name')).toBeFocused();
@@ -80,7 +80,7 @@ test('product editor marks fields, keeps the draft on failure and guards leaving
   await page.getByRole('link', { name: '라벨 인쇄' }).click();
   await expect(page.locator('#dialog-message')).toHaveText('수정한 상품 정보를 저장하지 않고 나갈까요?');
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/products$/);
   await expect(page.locator('#f-name')).toHaveValue('새 상품');
 
   state.fail = false;
@@ -94,7 +94,7 @@ test('product editor marks fields, keeps the draft on failure and guards leaving
 test('issues-only filter, cancel, save and next error, and quantity drafts', async ({ page }) => {
   const errors = pageErrors(page);
   const { state, calls } = await workspace(page, fixtureRows());
-  await page.goto('/');
+  await page.goto('/products');
   await page.check('#issues-only');
   await expect(page.locator('.preparation-row')).toHaveCount(2);
 
@@ -132,14 +132,14 @@ test('issues-only filter, cancel, save and next error, and quantity drafts', asy
 
 test('leaving with quantity drafts asks to save them', async ({ page }) => {
   const { state } = await workspace(page, fixtureRows());
-  await page.goto('/');
+  await page.goto('/products');
   await page.fill('[data-product-index="2"] [data-qty="label_qty"]', '0');
   await page.getByRole('button', { name: '라벨 인쇄로 이동' }).click();
   await expect(page.locator('#dialog-message')).toHaveText('변경한 수량을 저장하고 이동할까요?');
   await page.click('#dialog-confirm');
   await expect(page.locator('#dialog-message')).toHaveText('수량은 1 이상의 정수로 입력하세요.');
   await page.click('#dialog-confirm');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/products$/);
 
   await page.fill('[data-product-index="2"] [data-qty="label_qty"]', '1');
   await page.click('#discard-qty');
@@ -161,7 +161,7 @@ test('PDF drop import and Excel / CSV import with column mapping', async ({ page
       rows: [['X-1', '엑셀 상품', '12,000', '한국', 'N', '30', '신규'], ['', '', '', '', '', '', '합계']],
     },
   });
-  await page.goto('/');
+  await page.goto('/products');
   const zone = page.locator('.source-card');
   await expect(zone).toBeVisible();
   await expect(page.locator('.preparation-table')).toHaveCount(0);
@@ -211,14 +211,23 @@ test('PDF drop import and Excel / CSV import with column mapping', async ({ page
 test('order forecast for one product', async ({ page }) => {
   const base = { name: '키링', price_krw: '100', spec: '아크릴', origin: '한국', age: '성인', caution: '화기 주의', kc: '', kc_required: '아니요', invoice_qty: '1', label_qty: '1' };
   await workspace(page, [{ ...base, sku: 'GROUP-A' }, { ...base, sku: 'GROUP-B' }, { ...base, sku: 'OTHER', origin: '일본' }], {
+    'POST /api/order-forecast/template': {},
     'POST /api/order-forecast': { week: '2026-03-02', results: [{ sku: 'GROUP-A', weeks: 12, method: 'factors', quantity: 80, mae: 3.5 }, { sku: 'GROUP-B', weeks: 0, method: null, quantity: null }] },
   });
-  await page.goto('/');
+  await page.goto('/products');
   await page.click('[data-forecast="0"]');
-  await expect(page.locator('#forecast-form input')).toBeFocused();
-  await page.setInputFiles('#forecast-form input', { name: 'orders.csv', mimeType: 'text/csv', buffer: Buffer.from('week,sku,quantity') });
-  await page.click('#forecast-form button');
-  await expect(page.locator('.forecast-result')).toHaveText(/80개 \/ 행사 및 재고 회귀 \/ 연속 12주 \/ 최근 4주 검증 평균 오차 3.5개/);
+  await expect(page.locator('#forecast-form input[type=file]')).toBeFocused();
+  await expect(page.locator('.forecast-columns dd')).toHaveText(['주차 시작일, SKU, 발주량', '행사 여부, 기초 재고']);
+  const template = page.waitForEvent('download');
+  const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/order-forecast/template');
+  await page.getByRole('button', { name: '엑셀 양식 다운로드' }).click();
+  expect((await request).postData()).toBe('sku=GROUP-A');
+  expect((await template).suggestedFilename()).toBe('발주실적_양식.xlsx');
+  await page.getByText('입력 예시와 다음 주 계획').click();
+  await expect(page.locator('.forecast-more code')).toHaveText('2026-03-02, GROUP-A, 120, 1, 35');
+  await page.setInputFiles('#forecast-form input[type=file]', { name: 'orders.csv', mimeType: 'text/csv', buffer: Buffer.from('week,sku,quantity') });
+  await page.getByRole('button', { name: '다음 주 예측' }).click();
+  await expect(page.locator('.forecast-result')).toContainText(/80개\s*릿지 회귀 \(행사와 재고\) \/ 연속 12주 \/ 최근 4주 검증 평균 오차 3.5개/);
   await expect(page.locator('[data-product-index="0"] [data-qty="label_qty"]')).toHaveValue('1');
   await page.click('[data-forecast="1"]');
   await expect(page.locator('.forecast-result')).toHaveText(/연속 4주 실적 필요/);
@@ -227,4 +236,49 @@ test('order forecast for one product', async ({ page }) => {
   await page.getByRole('link', { name: '상품 준비' }).click();
   await page.click('[data-forecast="2"]');
   await expect(page.locator('.forecast-result')).toHaveText(/실적 파일에 이 상품의 SKU가 없습니다./);
+});
+
+test('sample forecast overlays past forecasts on actual orders and marks the next week prediction', async ({ page }) => {
+  const history = [120, 148, 117, 180, 130].map((quantity, index) => ({ week: `2026-01-${String(1 + 7 * index).padStart(2, '0')}`, quantity }));
+  await workspace(page, [{ ...fixtureRows()[0], sku: 'DEMO-A' }], {
+    'POST /api/order-forecast': {
+      week: '2026-02-05', results: [{ sku: 'DEMO-A', weeks: 24, method: 'factors', quantity: 183, mae: 4.5,
+        history, backtest: [{ week: '2026-01-22', quantity: 135, method: 'lag-5' }, { week: '2026-01-29', quantity: 147, method: 'lag-5' }],
+        trials: 39, validation_weeks: 8, backtest_mae: 31,
+        comparison: [{ method: 'factors', mae: 4.5, setting: 1 }, { method: 'lag-5', mae: 4.9 }, { method: 'calendar', mae: 10, setting: 1 }, { method: 'lightgbm', mae: 13.7, setting: 30 }] }],
+    },
+  });
+  await page.goto('/products');
+  await page.click('[data-forecast="0"]');
+  await page.getByRole('checkbox', { name: '샘플 데이터 사용' }).check();
+  const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/order-forecast');
+  const started = Date.now();
+  await page.getByRole('button', { name: '다음 주 예측' }).click();
+  expect((await request).postData()).toMatch(/name="sample_sku"[\s\S]*DEMO-A/);
+  await expect(page.locator('.forecast-progress')).toContainText('연속 24주');
+  await expect(page.getByRole('button', { name: '예측 중…' })).toBeDisabled();
+  await expect(page.locator('.forecast-progress')).toContainText('39개 조합');
+  await expect(page.locator('.forecast-result-summary')).toContainText('샘플');
+  expect(Date.now() - started).toBeGreaterThanOrEqual(3400);
+  const inputs = await page.locator('.forecast-inputs').boundingBox();
+  const result = await page.locator('.forecast-result').boundingBox();
+  expect(result!.x).toBeGreaterThanOrEqual(inputs!.x + inputs!.width);
+  const chart = page.getByRole('img', { name: /실제 발주량, 2026-02-05 예측 183개, 최근 2주 사전 예측/ });
+  await expect(chart).toBeVisible();
+  await expect(page.locator('.forecast-chart')).toHaveCount(1);
+  await expect(page.getByText('최근 2주 사전 예측 (평균 오차 31개)')).toBeVisible();
+  await expect(chart.locator('.forecast-dot-backtest title')).toHaveText([
+    '2026-01-22 실제 180개 / 사전 예측 135개 / 시차 릿지 회귀 (5주 전 실적)',
+    '2026-01-29 실제 130개 / 사전 예측 147개 / 시차 릿지 회귀 (5주 전 실적)',
+  ]);
+  const actualX = await chart.locator('.forecast-dot:not(.forecast-dot-prediction, .forecast-dot-backtest)')
+    .evaluateAll(dots => dots.map(dot => dot.getAttribute('x1')));
+  const backtestX = await chart.locator('.forecast-dot-backtest').evaluateAll(dots => dots.map(dot => dot.getAttribute('x1')));
+  expect(backtestX).toEqual(actualX.slice(-2));
+  await page.getByText('모델별 검증 오차').click();
+  await expect(page.locator('.forecast-comparison')).toContainText('최근 4주 통계와 월초 여부');
+  await expect(page.locator('.forecast-comparison')).toContainText('시차 릿지 회귀 (5주 전 실적)4.9개');
+  await expect(page.locator('.forecast-result-summary')).toContainText('최근 8주 검증 평균 오차');
+  await expect(page.getByText(/AutoML이 39개 조합/)).toBeVisible();
+  await expect(page.locator('.forecast-comparison')).toContainText('LightGBM 회귀 (직전 4주 실적)트리 30개13.7개');
 });

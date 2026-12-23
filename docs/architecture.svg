@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="448" viewBox="0 0 1040 448" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">라벨 작업실 아키텍처</title>
+  <desc id="desc">React에서 상품을 준비하고 템플릿을 적용해 라벨을 인쇄한다. FastAPI가 파일 추출과 검수, PDF 생성을 담당하고 PostgreSQL에 저장한다. 별도 발주 예측 요청은 주간 실적으로 모델을 비교해 예상 수량을 반환한다.</desc>
+  <style>
+    text { font: 17px Arial, "NanumGothic", "Malgun Gothic", sans-serif; fill:#425d64; text-anchor:middle }
+    .head { font-size:21px; font-weight:bold; fill:#112f36 }
+    .layer { font-size:22px; font-weight:bold; fill:#084f58 }
+    .light { fill:#fff }
+    .sub { fill:#bde9eb }
+    .warm { fill:#824519 }
+    .wire { fill:none; stroke:#0b7f93; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <defs>
+    <path id="flow" d="M-18 0 H18 m-7 -7 7 7 -7 7"/>
+    <path id="exchange" d="M-6 0v48m-6 -6 6 6 6 -6 M6 48V0m-6 6 6 -6 6 6"/>
+  </defs>
+  <rect width="1040" height="448" fill="#f6fafa"/>
+  <rect x="18" y="18" width="1004" height="104" rx="12" fill="#103940"/>
+  <path d="M174 34V106 M798 34V106" stroke="#477077"/>
+  <g transform="translate(96 0)">
+    <text y="64" class="layer light">React</text>
+    <text y="91" class="sub">TypeScript</text>
+  </g>
+  <g transform="translate(278 0)">
+    <text y="64" class="head light">상품 준비</text>
+    <text y="91" class="sub">PDF / Excel / CSV</text>
+  </g>
+  <g transform="translate(486 0)">
+    <text y="64" class="head light">템플릿 적용</text>
+    <text y="91" class="sub">격자형 / 자유 배치형</text>
+  </g>
+  <g transform="translate(694 0)">
+    <text y="64" class="head light">라벨 인쇄</text>
+    <text y="91" class="sub">상품별 PDF 다운로드</text>
+  </g>
+  <g class="wire" style="stroke:#65d5df">
+    <use href="#flow" x="382" y="58"/><use href="#flow" x="590" y="58"/>
+  </g>
+  <text x="910" y="64" class="head" style="fill:#ffda9e">발주량 예측</text>
+  <text x="910" y="91" style="fill:#ffe6be">주간 실적 업로드</text>
+
+  <g class="wire">
+    <use href="#exchange" x="278" y="128"/><use href="#exchange" x="486" y="128"/>
+    <use href="#exchange" x="694" y="128"/><use href="#exchange" x="910" y="128" stroke="#ae631a"/>
+  </g>
+  <text x="96" y="158">HTTP API</text>
+  <rect x="18" y="182" width="1004" height="132" rx="12" fill="#e0f3f5" stroke="#99ced4"/>
+  <path d="M798 182H1010Q1022 182 1022 194V302Q1022 314 1010 314H798Z" fill="#fff0d9" stroke="#e5c390"/>
+  <path d="M174 198V298 M382 198V298 M590 198V298" stroke="#a2cdd3"/>
+  <text x="96" y="240" class="layer">FastAPI</text>
+  <text x="96" y="269">세션 인증</text>
+  <g transform="translate(278 0)">
+    <text y="222" class="head">상품 정보 추출</text>
+    <text y="254">PyMuPDF / RapidOCR</text>
+    <text y="281">openpyxl / CSV</text>
+  </g>
+  <g transform="translate(486 0)">
+    <text y="222" class="head">템플릿 관리</text>
+    <text y="254">디자인 가져오기</text>
+    <text y="281">저장 및 공유</text>
+  </g>
+  <g transform="translate(694 0)">
+    <text y="222" class="head">인쇄 전 검수</text>
+    <text y="254">수량과 글자 넘침 확인</text>
+    <text y="281">PyMuPDF로 PDF 생성</text>
+  </g>
+  <g transform="translate(910 0)">
+    <text y="222" class="head warm">시계열 AutoML</text>
+    <text y="254" class="warm">회귀 모델과 변수 비교</text>
+    <text y="281" class="warm">다음 주 예상 발주량</text>
+  </g>
+
+  <g class="wire">
+    <use href="#exchange" x="278" y="320"/><use href="#exchange" x="486" y="320"/>
+    <use href="#exchange" x="694" y="320"/>
+  </g>
+  <path d="M910 368V320m-6 6 6 -6 6 6" class="wire" style="stroke:#ae631a"/>
+  <text x="96" y="350">SQL</text>
+  <rect x="18" y="374" width="1004" height="56" rx="10" fill="#fff" stroke="#abc5ca"/>
+  <text x="96" y="409" class="layer">PostgreSQL</text>
+  <text x="278" y="408">상품과 작업 상태</text>
+  <text x="486" y="408">템플릿과 공유 정보</text>
+  <text x="694" y="408">생성한 PDF와 이력</text>
+  <text x="910" y="408" class="warm">등록 상품 SKU 조회</text>
+</svg>

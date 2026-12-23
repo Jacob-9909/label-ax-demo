@@ -1,17 +1,17 @@
-import { IconBook2, IconLayoutDashboard, IconTag, IconTicket, IconUserCircle, type Icon } from '@tabler/icons-react';
+import { IconBook2, IconDesk, IconLayoutDashboard, IconTag, IconTicket, IconUserCircle, type Icon } from '@tabler/icons-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from './session';
 
 export const WORKSPACE_STEPS = [
-  { path: '/', label: '상품 준비' },
+  { path: '/products', label: '상품 준비' },
   { path: '/labels', label: '라벨 인쇄' },
   { path: '/templates', label: '템플릿 관리' },
 ] as const;
 
 export const isWorkspacePath = (pathname: string) => WORKSPACE_STEPS.some(step => step.path === pathname);
 
-const SERVICES: { path: string; label: string; icon?: Icon }[] = [
-  { path: '/', label: '작업실' },
+const SERVICES: { path: string; label: string; icon: Icon }[] = [
+  { path: '/products', label: '작업실', icon: IconDesk },
   { path: '/tickets', label: '개선 요청', icon: IconTicket },
   { path: '/guide', label: '이용 가이드', icon: IconBook2 },
   { path: '/admin', label: '관리자 현황', icon: IconLayoutDashboard },
@@ -43,11 +43,11 @@ export function AppLayout() {
         {user && (
           <nav className="service-nav" aria-label="서비스 메뉴">
             {SERVICES.map(({ path, label, icon: ItemIcon }) => {
-              const content = <>{ItemIcon && <ItemIcon size={17} stroke={1.75} aria-hidden="true" />}<span className="nav-text">{label}</span></>;
+              const content = <><ItemIcon size={17} stroke={1.75} aria-hidden="true" /><span className="nav-text">{label}</span></>;
               if (path === '/admin' && !user.is_admin) {
                 return <button key={path} type="button" popoverTarget="admin-access-note" aria-label={label}>{content}</button>;
               }
-              const current = path === '/' ? inWorkspace : pathname.startsWith(path);
+              const current = path === '/products' ? inWorkspace : pathname.startsWith(path);
               return <Link key={path} to={path} aria-label={label} aria-current={current ? 'page' : undefined}>{content}</Link>;
             })}
           </nav>

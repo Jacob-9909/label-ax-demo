@@ -27,7 +27,7 @@ export function LoginPanel({ setup }: { setup: boolean }) {
         password: String(form.get('password') ?? ''),
       });
       await refresh();
-      navigate(safeNext(params.get('next')) ?? '/', { replace: true });
+      navigate(safeNext(params.get('next')) ?? '/products', { replace: true });
     } catch (err) {
       setError(accountError(err));
     } finally {
@@ -39,7 +39,7 @@ export function LoginPanel({ setup }: { setup: boolean }) {
     <section className="login-card panel" aria-labelledby={`${id}-title`}>
       <div className="login-heading">
         <span className="login-mark" aria-hidden="true"><Icon size={20} stroke={1.75} /></span>
-        <h1 id={`${id}-title`} className="page-title">{setup ? '첫 관리자 등록' : '로그인'}</h1>
+        <h2 id={`${id}-title`} className="page-title">{setup ? '첫 관리자 등록' : '로그인'}</h2>
       </div>
       {setup && <p className="login-lede">처음 사용하는 작업실입니다. 사용자와 템플릿을 관리할 계정을 등록하세요.</p>}
       {error && (
@@ -51,7 +51,7 @@ export function LoginPanel({ setup }: { setup: boolean }) {
         <label className="field">
           <span className="field-label">아이디</span>
           <input name="username" autoComplete="username" required minLength={3} maxLength={32}
-            pattern={USERNAME_PATTERN} title={USERNAME_TITLE} autoFocus />
+            pattern={USERNAME_PATTERN} title={USERNAME_TITLE} />
         </label>
         <label className="field">
           <span className="field-label">비밀번호</span>

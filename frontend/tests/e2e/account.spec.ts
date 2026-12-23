@@ -3,6 +3,16 @@ import { mockApi, pageErrors } from './mock-api';
 
 const admin = { id: 1, username: 'admin', is_admin: true };
 
+test('signed-out home presents the guide and login together on mobile', async ({ page }) => {
+  await mockApi(page, { user: null });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('인쇄용 라벨까지');
+  await expect(page.getByRole('button', { name: '로그인' })).toBeInViewport();
+  await expect(page.getByRole('region', { name: '라벨 만드는 방법' }).getByRole('listitem')).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
 test('login sends the visitor on to a same-site next address', async ({ page }) => {
   const errors = pageErrors(page);
   let user: typeof admin | null = null;
@@ -56,7 +66,7 @@ test('first-admin setup ignores a next address on another site', async ({ page }
   await page.getByLabel('아이디').fill('owner');
   await page.getByLabel('비밀번호').fill('long-enough-pass');
   await page.getByRole('button', { name: '관리자 계정 만들기' }).click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/products$/);
   expect(calls.some(call => call.path === '/api/setup')).toBe(true);
   expect(calls.some(call => call.path === '/api/login')).toBe(false);
 });

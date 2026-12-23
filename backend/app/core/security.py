@@ -14,8 +14,8 @@ from app.db import database as db
 from app.db.database import actor_id
 
 COOKIE = 'label_session'
-PUBLIC = {'/login', '/favicon.ico', '/DemoHangul.woff2', '/api/login', '/api/setup', '/api/session'}
-PAGES = ('/', '/labels', '/templates', '/guide', '/account', '/tickets', '/admin')
+PUBLIC = {'/', '/login', '/favicon.ico', '/DemoHangul.woff2', '/api/login', '/api/setup', '/api/session'}
+PAGES = ('/products', '/labels', '/templates', '/guide', '/account', '/tickets', '/admin')
 
 
 def is_public(path):
@@ -52,7 +52,7 @@ async def authenticate(request, call_next):
     if not user and not public:
         if path in PAGES:
             target = path + ('?' + request.url.query if request.url.query else '')
-            login = '/login' if target == '/' else '/login?next=' + quote(target, safe='/')
+            login = '/login?next=' + quote(target, safe='/')
             return RedirectResponse(login, status_code=303, headers={'Cache-Control': 'no-store'})
         return JSONResponse({'detail':'로그인이 필요합니다.'}, status_code=401)
     expected_user = request.headers.get('x-label-user')

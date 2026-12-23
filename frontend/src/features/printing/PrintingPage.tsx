@@ -129,7 +129,7 @@ export function PrintingPage() {
       <div className="print-empty">
         <h2 tabIndex={-1} className="section-title"><IconPrinter size={20} stroke={1.75} aria-hidden="true" />라벨 인쇄</h2>
         <p className="page-lede">상품을 가져오면 인쇄할 수 있습니다.</p>
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/')}>상품 준비로 이동</button>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/products')}>상품 준비로 이동</button>
       </div>
     );
   } else {

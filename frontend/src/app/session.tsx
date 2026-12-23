@@ -55,6 +55,6 @@ export function RequireUser({ admin = false, children }: { admin?: boolean; chil
   if (error) return <div className="notice notice-error" role="alert">{error}</div>;
   if (!info) return <div className="loading-block" role="status"><span className="spinner" aria-hidden="true" />불러오는 중입니다.</div>;
   if (!info.user) return <Navigate to={loginPath(location.pathname + location.search + location.hash)} replace />;
-  if (admin && !info.user.is_admin) return <Navigate to="/" replace />;
+  if (admin && !info.user.is_admin) return <Navigate to="/products" replace />;
   return children;
 }

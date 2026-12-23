@@ -79,7 +79,7 @@ export function ProductsPage() {
     if (editing.editing !== null && !await editing.leave()) return;
     const opening = forecasting !== index;
     setForecasting(opening ? index : null);
-    focusLater(opening ? ['#forecast-form input'] : [`[data-forecast="${index}"]`]);
+    focusLater(opening ? ['#forecast-form input[type=file]'] : [`[data-forecast="${index}"]`]);
   };
 
   const upload = !ws.rows.length || importOpen || !!table.result;

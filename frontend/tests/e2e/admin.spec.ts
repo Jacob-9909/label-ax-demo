@@ -225,5 +225,5 @@ test('a forbidden request says it is for administrators', async ({ page }) => {
 test('members are sent back to the workspace', async ({ page }) => {
   await mockApi(page, { user: { id: 2, username: 'member', is_admin: false } });
   await page.goto('/admin');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/products$/);
 });

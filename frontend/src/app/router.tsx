@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { createBrowserRouter, Link, useLocation, useNavigate } from 'react-router';
+import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router';
 import { AccountPage } from '@/features/account/AccountPage';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { GuidePage } from '@/features/guide/GuidePage';
@@ -12,15 +11,10 @@ import { AppLayout } from './AppLayout';
 import { RequireUser } from './session';
 
 /** Old links used hashes on one page (/#labels, /#templates). Send them to the step routes. */
-function LegacyHashRedirect() {
+function HomePage() {
   const { hash } = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    const target = ({ '#labels': '/labels', '#templates': '/templates' } as Record<string, string>)[hash];
-    if (target) navigate(target, { replace: true });
-    else if (hash === '#import') navigate('/', { replace: true });
-  }, [hash, navigate]);
-  return <ProductsPage />;
+  const target = ({ '#labels': '/labels', '#templates': '/templates', '#import': '/products' })[hash];
+  return target ? <Navigate to={target} replace /> : <AccountPage />;
 }
 
 function NotFound() {
@@ -28,7 +22,7 @@ function NotFound() {
     <div className="empty-state">
       <strong>페이지를 찾을 수 없습니다.</strong>
       <p>주소를 확인하거나 작업실로 돌아가세요.</p>
-      <Link className="btn btn-primary" to="/">작업실로 이동</Link>
+      <Link className="btn btn-primary" to="/products">작업실로 이동</Link>
     </div>
   );
 }
@@ -37,12 +31,13 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
+      { path: '/', element: <HomePage /> },
       { path: '/login', element: <AccountPage /> },
       { path: '/account', element: <AccountPage /> },
       {
         element: <RequireUser><WorkspaceLayout /></RequireUser>,
         children: [
-          { path: '/', element: <LegacyHashRedirect /> },
+          { path: '/products', element: <ProductsPage /> },
           { path: '/labels', element: <PrintingPage /> },
           { path: '/templates', element: <StudioPage /> },
         ],

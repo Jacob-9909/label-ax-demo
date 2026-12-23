@@ -128,25 +128,78 @@
 .products-step .prep-footer .prep-next { margin-left: auto; }
 
 /* Forecast */
-.products-step .forecast { display: grid; gap: var(--space-3); max-width: 760px; }
+.products-step .forecast { display: grid; gap: var(--space-4) var(--space-6); grid-template-columns: minmax(0, 1fr); }
+.products-step .forecast-inputs { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.products-step .forecast-progress { display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 96px; color: var(--color-accent-ink); }
+.products-step .forecast-progress .spinner { flex: none; }
+.products-step .forecast-heading { grid-column: 1 / -1; }
+@media (min-width: 960px) {
+  .products-step .forecast:has(.forecast-progress, .forecast-result) { grid-template-columns: minmax(280px, 28%) minmax(0, 1fr); }
+  .products-step .forecast:has(.forecast-progress, .forecast-result) .forecast-inputs {
+    padding-right: var(--space-5);
+    border-right: 1px solid var(--color-line);
+  }
+  .products-step .forecast:not(:has(.forecast-progress, .forecast-result)) .forecast-inputs { grid-template-columns: 1fr 1fr; }
+  .products-step .forecast:not(:has(.forecast-progress, .forecast-result)) .forecast-form { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+}
 .products-step .forecast-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .products-step .forecast-heading h3 { font-size: var(--text-lg); }
 .products-step .forecast-heading small { margin-left: var(--space-1); color: var(--color-ink-subtle); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .products-step .forecast-help { color: var(--color-ink-muted); font-size: var(--text-sm); max-width: 70ch; }
+.products-step .forecast-help .btn { margin-bottom: var(--space-2); }
+.products-step .forecast-columns { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin-block: var(--space-2); color: var(--color-ink); }
+.products-step .forecast-columns dt { font-weight: var(--weight-medium); }
+.products-step .forecast-columns dt:first-child { color: var(--color-accent-ink); }
+.products-step .forecast-columns dd { margin: 0; }
+.products-step .forecast-more code { overflow-wrap: anywhere; }
 .products-step .forecast-more { font-size: var(--text-sm); }
 .products-step .forecast-more p { margin-top: var(--space-2); color: var(--color-ink-muted); max-width: 70ch; }
 .products-step .forecast-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.products-step .forecast-form [hidden] { display: none; }
+.products-step .forecast-form .field { min-width: 0; max-width: 100%; }
 .products-step .forecast-form input[type=file] { font-size: var(--text-sm); max-width: 100%; }
+.products-step .forecast-sample { min-height: 38px; }
 .products-step .forecast-result {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-success-line);
-  border-radius: var(--radius-md);
-  background: var(--color-success-soft);
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-4);
   color: var(--color-ink);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
-.products-step .forecast-result strong { color: var(--color-success); margin-right: var(--space-2); }
+@media (min-width: 1280px) {
+  .products-step .forecast-result:has(.forecast-chart) { grid-template-columns: minmax(218px, 30%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .products-step .forecast-result .forecast-chart { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+}
+.products-step .forecast-result-summary { color: var(--color-ink-muted); }
+.products-step .forecast-caution { display: flex; gap: var(--space-2); margin-top: var(--space-3); color: var(--color-warning); word-break: keep-all; }
+.products-step .forecast-caution svg { flex: none; margin-top: 1px; }
+.products-step .forecast-quantity { display: block; color: var(--color-accent-ink); font-size: var(--text-3xl); font-variant-numeric: tabular-nums; }
+.products-step .forecast-chart { display: grid; gap: var(--space-2); margin: 0; }
+.products-step .forecast-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--color-ink-muted); }
+.products-step .forecast-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.products-step .forecast-legend span::before { content: ''; width: 18px; border-top: 2px solid var(--color-ink-subtle); }
+.products-step .forecast-legend .forecast-key-backtest::before { border-top: 2px dashed var(--color-accent); }
+.products-step .forecast-legend .forecast-key-prediction::before { width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--color-accent); }
+.products-step .forecast-chart-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); color: var(--color-ink-muted); }
+.products-step .forecast-chart-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-variant-numeric: tabular-nums; }
+.products-step .forecast-chart svg { display: block; width: 100%; height: 172px; overflow: visible; }
+.products-step .forecast-chart svg :is(line, polyline) { fill: none; vector-effect: non-scaling-stroke; }
+.products-step .forecast-grid-line { stroke: var(--color-line); }
+.products-step .forecast-chart-actual { stroke: var(--color-ink-subtle); stroke-width: 2; }
+.products-step .forecast-chart-backtest { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 5 4; }
+.products-step .forecast-chart-prediction { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
+.products-step .forecast-dot { stroke: var(--color-ink-subtle); stroke-width: 5; stroke-linecap: round; }
+.products-step .forecast-dot-prediction { stroke: var(--color-accent); stroke-width: 9; }
+.products-step .forecast-dot-backtest { stroke: var(--color-accent); stroke-width: 5; }
+.products-step .forecast-chart-dates { position: relative; grid-column: 2; display: flex; justify-content: space-between; min-height: 1lh; font-variant-numeric: tabular-nums; }
+.products-step .forecast-chart-mid-date { position: absolute; transform: translateX(-50%); }
+.products-step .forecast-chart-dates strong { color: var(--color-accent-ink); }
+.products-step .forecast-comparison { max-width: 320px; margin-top: var(--space-2); }
+.products-step .forecast-comparison > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; }
+.products-step .forecast-comparison small { display: block; color: var(--color-ink-muted); font-size: var(--text-xs); }
+.products-step .forecast-comparison dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ---------- Product editor (상품 준비 row editor and 라벨 인쇄 full form) ---------- */
 .product-editor.compare-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }

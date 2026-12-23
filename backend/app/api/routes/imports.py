@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
@@ -58,17 +58,38 @@ async def import_table(file: UploadFile = File(...), sheet: str | None = None):
     return result
 
 
-@router.post('/api/order-forecast')
-def predict_orders(file: UploadFile = File(...)): # 이 부분은 정해진 바 없음. train data 존재 X, output이 어떻게 나와야 하는 지 상의 필요
+@router.post('/api/order-forecast/template')
+def order_template(sku: str = Form(..., min_length=1, max_length=500)):
+    sku = excel_import.cell_text(sku)
+    if not sku or not sku.isprintable():
+        raise HTTPException(400, '상품의 SKU를 확인하세요.')
     today = datetime.now(ZoneInfo('Asia/Seoul')).date()
-    try:
-        history, latest = order_forecast.read_history(file.file.read(order_forecast.MAX_UPLOAD + 1), file.filename or '', today)
-    except excel_import.ExcelError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    skus = json.loads(db.sql("""SELECT coalesce(json_agg(DISTINCT p->>'sku'), '[]')
+    return Response(order_forecast.order_workbook(sku, today),
+                    media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': 'attachment; filename="order-template.xlsx"'})
+
+
+@router.post('/api/order-forecast')
+def predict_orders(file: UploadFile | None = File(None), sample_sku: str | None = Form(None, max_length=500)):
+    if (file is None) == (sample_sku is None):
+        raise HTTPException(400, '발주 실적 파일을 올리거나 샘플 데이터를 선택하세요.')
+    stored_skus = json.loads(db.sql("""SELECT coalesce(json_agg(DISTINCT p->>'sku'), '[]')
         FROM label_workspace w CROSS JOIN LATERAL jsonb_array_elements(w.products) p
         WHERE w.user_id=nullif(current_setting('label.actor_id',true),'')::bigint
           AND p->>'sku' <> '';"""))
+    skus = sorted({excel_import.cell_text(sku) for sku in stored_skus if sku.strip()})
     if not skus:
         raise HTTPException(400, '먼저 상품 마스터를 불러오고 SKU를 확인하세요.')
-    return order_forecast.forecast(history, latest, sorted(skus))
+    today = datetime.now(ZoneInfo('Asia/Seoul')).date()
+    if file is None:
+        if sample_sku not in skus:
+            raise HTTPException(400, '현재 작업 목록에서 샘플을 실행할 상품을 선택하세요.')
+        data, name = order_forecast.sample_csv(sample_sku, today), 'sample-orders.csv'
+        skus = [sample_sku]
+    else:
+        data, name = file.file.read(order_forecast.MAX_UPLOAD + 1), file.filename or ''
+    try:
+        history, latest = order_forecast.read_history(data, name, today)
+    except excel_import.ExcelError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return order_forecast.forecast(history, latest, skus)

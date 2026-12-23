@@ -57,6 +57,8 @@ def init_db():
         user_id bigint NOT NULL REFERENCES label_users(id), vendor text NOT NULL, name text NOT NULL,
         layout jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
         expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours');
+      ALTER TABLE label_template_shares ADD COLUMN IF NOT EXISTS template_id bigint REFERENCES label_templates(id);
+      CREATE INDEX IF NOT EXISTS label_template_shares_template ON label_template_shares(template_id,expires_at);
       CREATE TABLE IF NOT EXISTS label_tickets (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         user_id bigint NOT NULL REFERENCES label_users(id),

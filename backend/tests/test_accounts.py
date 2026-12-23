@@ -5,11 +5,13 @@ import os
 import secrets
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
+from openpyxl import load_workbook
 
 from app import main
 from app.core import paths
@@ -58,13 +60,15 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(member.get('/api/users').status_code, 403)
         self.assertEqual(member.post('/api/users', json=owner).status_code, 403)
         self.assertEqual(member.get('/api/trash').json(), [])
-        for url in ('/', '/labels', '/templates', '/guide', '/account', '/tickets', '/login',
+        for url in ('/', '/products', '/labels', '/templates', '/guide', '/account', '/tickets', '/login',
                     '/assets/app.js', '/favicon.ico', '/DemoHangul.woff2'):
             self.assertEqual(member.get(url).status_code, 200, url)
         self.assertEqual(browser().get('/assets/%2e%2e').status_code, 404)
         self.assertIn('immutable', member.get('/assets/app.js').headers['cache-control'])
         self.assertEqual(member.get('/').headers['cache-control'], 'no-store')
         self.assertEqual(browser().get('/assets/app.js').status_code, 200)
+        self.assertEqual(browser().get('/', follow_redirects=False).status_code, 200)
+        self.assertEqual(browser().get('/products', follow_redirects=False).headers['location'], '/login?next=/products')
         self.assertEqual(browser().get('/labels', follow_redirects=False).headers['location'], '/login?next=/labels')
         redirect = browser().get('/labels?view=sheet&sort=name', follow_redirects=False)
         self.assertEqual(redirect.headers['location'], '/login?next=/labels%3Fview%3Dsheet%26sort%3Dname')
@@ -115,14 +119,36 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(admin.get('/api/workspace').json()['rows'], [])
         self.assertEqual(admin.put('/api/workspace',json={'revision':0,'rows':[{'sku':'A','name':'개인 상품'}]}).status_code,200)
         self.assertEqual(member.get('/api/workspace').json()['rows'], [])
+        template_file = admin.post('/api/order-forecast/template', data={'sku': 'A'})
+        self.assertEqual(template_file.status_code, 200)
+        book = load_workbook(io.BytesIO(template_file.content))
+        self.assertEqual(book.sheetnames, ['발주 실적', '작성 예시'])
+        self.assertEqual(book.active.max_row, 5)
+        for i in range(2, 6):
+            self.assertEqual(book.active.cell(i, 2).value, 'A')
+            self.assertIsNone(book.active.cell(i, 3).value)
+            book.active.cell(i, 3).value = 20
+        filled = io.BytesIO()
+        book.save(filled)
+        uploaded = admin.post('/api/order-forecast', files={'file': ('orders.xlsx', filled.getvalue())})
+        self.assertEqual(uploaded.status_code, 200, uploaded.text)
+        prediction, = uploaded.json()['results']
+        self.assertEqual((prediction['weeks'], prediction['quantity']), (4, 20))
         weeks = ['2026-01-05','2026-01-12','2026-01-19','2026-01-26','2026-02-02','2026-02-09','2026-02-16','2026-02-23']
         history = '주차 시작일,SKU,발주량\n' + '\n'.join(f'{week},A,{10*i}' for i, week in enumerate(weeks))
         files = {'file': ('orders.csv', history.encode(), 'text/csv')}
         self.assertEqual(member.post('/api/order-forecast', files=files).status_code, 400)
         result = admin.post('/api/order-forecast', files=files)
         self.assertEqual(result.status_code, 200, result.text)
-        self.assertEqual(result.json(), {'week':'2026-03-02', 'results':[
-            {'sku':'A', 'weeks':8, 'method':'trend', 'quantity':80, 'mae':0.0}]})
+        self.assertEqual(result.json()['week'], '2026-03-02')
+        item, = result.json()['results']
+        self.assertEqual((item['sku'], item['weeks'], item['method'], item['quantity'], item['mae']), ('A', 8, 'trend', 80, 0.0))
+        self.assertEqual(item['history'][-1], {'week':'2026-02-23', 'quantity':70})
+        self.assertEqual(member.post('/api/order-forecast', data={'sample_sku':'A'}).status_code, 400)
+        demo = admin.post('/api/order-forecast', data={'sample_sku':'A'})
+        self.assertEqual(demo.status_code, 200, demo.text)
+        sample, = demo.json()['results']
+        self.assertEqual((sample['sku'], sample['weeks'], sample['method']), ('A', 24, 'factors'))
         duplicate = history + '\n2026-02-23,A,70'
         self.assertEqual(admin.post('/api/order-forecast', files={'file': ('orders.csv', duplicate.encode())}).status_code, 400)
         uploaded=admin.post('/api/import?revision=1',files={'file':('sample.pdf',samples.sample_pdf(),'application/pdf')})
@@ -137,15 +163,22 @@ class AccountTest(unittest.TestCase):
             self.assertEqual(response.status_code, 200, response.text if response.status_code != 200 else endpoint)
         self.assertEqual(admin.delete(path+'?revision=0').status_code, 409)
         self.assertEqual(admin.post(path+'/share').status_code, 404)
-        share = member.post(path+'/share').json()
-        self.assertEqual(admin.get('/api/shares').json()[0]['name'], '샘플')
+        with ThreadPoolExecutor(max_workers=2) as requests:
+            first, repeated = requests.map(member.post, [path+'/share', path+'/share'])
+        self.assertEqual((first.status_code, repeated.status_code), (200, 200))
+        share = first.json()
+        self.assertEqual(repeated.json(), share)
+        listed, = admin.get('/api/shares').json()
+        self.assertEqual(listed['name'], '샘플')
         copy = admin.post(f"/api/shares/{share['id']}/import").json()
         self.assertNotEqual(copy['id'],template['id'])
         self.assertEqual(copy['layout'],template['layout'])
         self.assertEqual(admin.delete(f"/api/shares/{share['id']}").status_code,404)
         self.assertEqual(member.delete(f"/api/shares/{share['id']}").status_code,200)
         expiring=member.post(path+'/share').json()
+        self.assertNotEqual(expiring['id'], share['id'])
         db.sql(f"UPDATE label_template_shares SET expires_at=now()-interval '1 second' WHERE id={expiring['id']};")
+        self.assertNotEqual(member.post(path+'/share').json()['id'], expiring['id'])
         self.assertEqual(admin.post(f"/api/shares/{expiring['id']}/import").status_code,404)
         self.assertEqual(admin.post(f"/api/shares/{share['id']}/import").status_code,404)
         self.assertEqual(member.delete(path+'?revision=0').status_code,200)

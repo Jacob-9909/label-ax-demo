@@ -1,12 +1,15 @@
 """Forecast next week's order volume from completed weekly SKU totals."""
+import csv
 from dataclasses import dataclass
 from datetime import date, timedelta
-from io import BytesIO
+from io import BytesIO, StringIO
 from itertools import islice
 from statistics import linear_regression, mean
 
+import lightgbm as lgb
 import numpy as np
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill
 
 from app.services.excel_import import ExcelError, cell_text, check_xlsx_size, csv_rows, norm
 
@@ -103,25 +106,206 @@ def read_history(data, name, today): # try except 너무 많아서, 전처리 �
     return history, latest
 
 
-def trend(values):
-    recent = values[-8:]
+def trend(values, window=8):
+    recent = values[-window:]
     slope, intercept = linear_regression(range(len(recent)), recent)
     return max(0, slope * len(recent) + intercept)
 
 
-def factors_model(items, names, i): # 회귀 모델을 사용하는 게 아니라서, 수정 필요
-    # Fit only earlier weeks. The current row contributes known inputs, never its quantity.
+RIDGE_PENALTIES = (1.0, 0.1, 10.0)
+BOOST_ROUNDS = (30, 10, 60)
+BACKTEST_WEEKS = 10
+MAX_VALIDATION = 8
+
+
+def ridge_predictions(matrix, target, planned):
+    center = matrix.mean(axis=0)
+    scale = matrix.std(axis=0)
+    scale[scale == 0] = 1
+    matrix = (matrix - center) / scale
+    gram = matrix.T @ matrix
+    rhs = matrix.T @ (target - target.mean())
+    query = (planned - center) / scale
+    predictions = {}
+    for penalty in RIDGE_PENALTIES:
+        weights = np.linalg.solve(gram + penalty * np.eye(matrix.shape[1]), rhs)
+        predictions[penalty] = max(0, float(target.mean() + query @ weights))
+    return predictions
+
+
+def factors_model(items, names, i):
+    # Only the known plan inputs are read from the target week.
     observed = items[max(0, i-26):i]
     matrix = np.array([[getattr(item, name) for name in names] for item in observed], dtype=float)
     target = np.array([item.quantity for item in observed], dtype=float)
     planned = np.array([getattr(items[i], name) for name in names], dtype=float)
     planned = planned.clip(matrix.min(axis=0), matrix.max(axis=0))
-    center = matrix.mean(axis=0)
-    scale = matrix.std(axis=0)
-    scale[scale == 0] = 1
-    matrix = (matrix - center) / scale
-    weights = np.linalg.solve(matrix.T @ matrix + np.eye(len(names)), matrix.T @ (target - target.mean()))
-    return max(0, float(target.mean() + ((planned - center) / scale) @ weights))
+    return ridge_predictions(matrix, target, planned)
+
+
+def boosted_forecasts(items):
+    """Fit each rolling origin once, reusing trees across round counts."""
+    count = len(items)
+    if count < 16:
+        return {}
+    values = np.asarray([item.quantity for item in items], dtype=float)
+    windows = np.lib.stride_tricks.sliding_window_view(values, 4)
+    params = {
+        'objective': 'regression', 'learning_rate': 0.1, 'num_leaves': 4,
+        'max_depth': 2, 'min_data_in_leaf': 3, 'lambda_l2': 1.0,
+        'num_threads': 1, 'verbosity': -1, 'force_col_wise': True,
+    }
+    predictions = {}
+    # Each row contains the previous four weeks. The first fit needs eight rows.
+    for target in range(max(12, count - BACKTEST_WEEKS - MAX_VALIDATION), count + 1):
+        rows = target - 4
+        training = lgb.Dataset(windows[:rows], label=values[4:target])
+        model = lgb.train(params, training, num_boost_round=max(BOOST_ROUNDS), keep_training_booster=True)
+        predictions[target] = {}
+        for rounds in BOOST_ROUNDS:
+            estimate = model.predict(windows[rows:rows+1], num_iteration=rounds, num_threads=1)[0]
+            predictions[target][rounds] = max(0, float(estimate))
+    return predictions
+
+
+ORDER_COLUMNS = ['주차 시작일', 'SKU', '발주량', '행사 여부', '기초 재고']
+
+
+def sample_rows(sku, today):
+    next_week = today - timedelta(days=today.weekday())
+    for i in range(24):
+        week = next_week - (24 - i) * WEEK
+        promotion = int(i % 5 in (1, 3))
+        stock = 50 + i * 19 % 85
+        noise = (i * 13 % 17) - 8
+        yield week, sku, 145 + 70 * promotion - stock // 2 + noise, promotion, stock
+    yield next_week, sku, None, 1, 64
+
+
+def sample_csv(sku, today):
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(ORDER_COLUMNS)
+    writer.writerows(sample_rows(sku, today))
+    return output.getvalue().encode('utf-8')
+
+
+def order_workbook(sku, today):
+    book = Workbook()
+    orders = book.active
+    orders.title = '발주 실적'
+    example = book.create_sheet('작성 예시')
+    for sheet in book:
+        sheet.append(ORDER_COLUMNS)
+        sheet.freeze_panes = 'A2'
+        for cell, width in zip(sheet[1], (18, 26, 15, 15, 15)):
+            sheet.column_dimensions[cell.column_letter].width = width
+            cell.font = Font(bold=True, color='FFFFFF')
+            cell.fill = PatternFill('solid', fgColor='254662' if cell.column <= 3 else '536C78')
+    monday = today - timedelta(days=today.weekday())
+    for weeks_ago in range(4, 0, -1):
+        orders.append([monday - weeks_ago * WEEK, sku])
+        orders.cell(orders.max_row, 3).fill = PatternFill('solid', fgColor='FFF0BA')
+    for row in sample_rows(sku, today):
+        example.append(row)
+    for sheet in book:
+        for cell in sheet['B'][1:]:
+            cell.data_type = 's'  # SKU codes beginning with "=" are literal text.
+            cell.number_format = '@'
+    output = BytesIO()
+    book.save(output)
+    return output.getvalue()
+
+
+def weekly_features(values, first_week):
+    """Row zero predicts week five from weeks one through four."""
+    windows = np.lib.stride_tricks.sliding_window_view(values, 4)
+    stats = np.column_stack((
+        windows.mean(axis=1), windows.std(axis=1),
+        windows[:, -1] - windows[:, -2],
+        windows @ np.array([-0.3, -0.1, 0.1, 0.3]),  # least-squares slope over four weeks
+    ))
+    weeks = [first_week + i * WEEK for i in range(4, len(values) + 1)]
+    calendar = np.column_stack((stats, [week.day <= 7 for week in weeks]))
+    phase = np.array([week.toordinal() for week in weeks]) * (2 * np.pi / 365.2425)
+    annual = np.column_stack((calendar, np.sin(phase), np.cos(phase)))
+    return {'weekly': stats, 'calendar': calendar, 'annual': annual}
+
+
+def rolling_candidates(items, first_week):
+    """One-step forecasts keyed by (method, setting), shared across overlapping validation folds."""
+    values = [item.quantity for item in items]
+    features = weekly_features(values, first_week) if len(items) >= 16 else {}
+    boosted = boosted_forecasts(items)
+    origins = {}
+    for target in range(max(4, len(items) - BACKTEST_WEEKS - MAX_VALIDATION), len(items) + 1):
+        past = values[:target]
+        candidates = {('trend', window): trend(past, window) for window in (8, 4, 12)
+                      if window == 8 or window <= target}
+        observed = np.asarray(past, dtype=float)
+        for lag in range(1, min(8, target - 8) + 1):
+            estimates = ridge_predictions(observed[:-lag, None], observed[lag:], observed[[-lag]])
+            for penalty, estimate in estimates.items():
+                candidates[f'lag-{lag}', penalty] = estimate
+        rows = target - 4
+        for method, matrix in features.items():
+            if rows < (52 if method == 'annual' else 8):
+                continue
+            estimates = ridge_predictions(matrix[:rows], observed[4:], matrix[rows])
+            for penalty, estimate in estimates.items():
+                candidates[method, penalty] = estimate
+        for rounds, estimate in boosted.get(target, {}).items():
+            candidates['lightgbm', rounds] = estimate
+        if target >= 52:
+            candidates['seasonal', None] = past[-52]
+        origins[target] = candidates
+    return origins
+
+
+def predict_next(items, plan=None, *, origins):
+    count = len(items)
+    if count < 8:
+        estimate = round(trend([item.quantity for item in items])) if count >= 4 else None
+        return {'method': 'trend' if count >= 4 else None, 'quantity': estimate, 'mae': None,
+                'comparison': [], 'validation_weeks': 0, 'trials': 0}
+    validation = MAX_VALIDATION if count >= 24 else 4
+    if count >= 56:
+        validation = min(validation, count - 52)
+    names = []
+    last_missing = -1
+    if plan and count >= 12:
+        names = [name for name in ('promotion', 'stock') if getattr(plan, name) is not None
+                 and all(getattr(item, name) is not None for item in items[-12:])]
+        if names:
+            last_missing = max((i for i, item in enumerate(items)
+                                if any(getattr(item, name) is None for name in names)), default=-1)
+            validation = min(validation, count - (last_missing + 1) - 8)
+    start = count - validation
+    # Only candidates available at the first origin have a full validation window.
+    folds = [origins[i].copy() for i in range(start, count + 1)]
+    if names:
+        model_items = items[last_missing+1:] + [plan]
+        for i, fold in enumerate(folds, start):
+            for penalty, estimate in factors_model(model_items, names, i - last_missing - 1).items():
+                fold['factors', penalty] = estimate
+
+    scores = {}
+    for key in folds[0]:
+        scores[key] = mean(abs(fold[key] - item.quantity)
+                           for fold, item in zip(folds[:-1], items[start:]))
+    ranked = sorted(scores, key=scores.get)
+    winner = ranked[0]
+    comparison = []
+    seen = set()
+    for method, setting in ranked:
+        family = method.split('-')[0]
+        if family in seen:
+            continue
+        seen.add(family)
+        comparison.append({'method': method, 'setting': setting, 'mae': round(scores[method, setting], 1)})
+    return {'method': winner[0], 'setting': winner[1], 'quantity': round(folds[-1][winner]),
+            'mae': comparison[0]['mae'], 'comparison': comparison,
+            'validation_weeks': validation, 'trials': len(scores)}
 
 
 def forecast(history, latest, products):
@@ -134,34 +318,20 @@ def forecast(history, latest, products):
             items.append(series[week])
             week -= WEEK
         items.reverse()
-        values = [item.quantity for item in items]
-        count = len(values)
-        estimate, method = None, None
-        error = None
-        if count >= 4:
-            estimate, method = mean(values[-4:]), 'mean'
-        if count >= 8:
-            candidates = {'mean': lambda i: mean(values[i-4:i]), 'trend': lambda i: trend(values[:i])}
-            if count >= 56:
-                candidates['seasonal'] = lambda i: values[i-52]
-            plan = series.get(latest + WEEK)
-            if plan:
-                model_items = items[-30:]
-                # Use the last uninterrupted run with all selected inputs, plus next week's plan.
-                names = [name for name in ('promotion', 'stock') if getattr(plan, name) is not None
-                         and all(getattr(item, name) is not None for item in model_items[-12:])]
-                if names and count >= 12:
-                    last_missing = max((i for i, item in enumerate(model_items)
-                                        if any(getattr(item, name) is None for name in names)), default=-1)
-                    model_items = model_items[last_missing+1:]
-                    model_items.append(plan)
-                    offset = count + 1 - len(model_items)
-                    candidates['factors'] = lambda i: factors_model(model_items, names, i - offset)
-            # Compare the same four one-week predictions for all eligible methods.
-            errors = {name: mean(abs(values[i] - predict(i)) for i in range(count-4, count))
-                      for name, predict in candidates.items()}
-            method = min(errors, key=errors.get)
-            estimate, error = candidates[method](count), round(errors[method], 1)
-        results.append({'sku': sku, 'weeks': count, 'method': method,
-                        'quantity': round(estimate) if estimate is not None else None, 'mae': error})
+        count = len(items)
+        weeks = [(latest - (count - 1 - i) * WEEK).isoformat() for i in range(count)]
+        origins = rolling_candidates(items, latest - (count - 1) * WEEK)
+        backtest = []
+        backtest_errors = []
+        # Past uploads don't identify which planned inputs were available before each target week.
+        for i in range(max(4, count - BACKTEST_WEEKS), count):
+            past = predict_next(items[:i], origins=origins)
+            backtest.append({'week': weeks[i], 'quantity': past['quantity'], 'method': past['method']})
+            backtest_errors.append(abs(past['quantity'] - items[i].quantity))
+        results.append({
+            'sku': sku, 'weeks': count, **predict_next(items, series.get(latest + WEEK), origins=origins),
+            'history': [{'week': week, 'quantity': item.quantity} for week, item in zip(weeks[-24:], items[-24:])],
+            'backtest': backtest,
+            'backtest_mae': round(mean(backtest_errors), 1) if backtest_errors else None,
+        })
     return {'week': (latest + WEEK).isoformat(), 'results': results}
