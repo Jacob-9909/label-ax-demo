@@ -1,0 +1,81 @@
+/* 로그인 / 내 계정 */
+
+/* ---------- Sign in ---------- */
+.account-root .login-card {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 420px;
+  margin: clamp(32px, 10vh, 116px) auto 0;
+  padding: var(--space-7);
+}
+.account-root .login-heading { display: flex; align-items: center; gap: var(--space-3); }
+.account-root .login-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  flex: none;
+}
+.account-root .login-lede { color: var(--color-ink-muted); font-size: var(--text-sm); }
+.account-root .login-form { display: grid; gap: var(--space-4); }
+.account-root .login-form .field input { min-height: 42px; font-size: var(--text-md); }
+.account-root .login-submit { min-height: 42px; margin-top: var(--space-1); font-size: var(--text-md); }
+
+/* ---------- Profile ---------- */
+.account-root .account-page { display: grid; gap: var(--space-4); max-width: 1040px; margin: 0 auto; }
+.account-root .account-head { margin-bottom: 0; }
+.account-root .account-identity { display: flex; align-items: center; gap: var(--space-2); }
+.account-root .account-identity svg { color: var(--color-accent); flex: none; }
+.account-root .account-role-name { color: var(--color-ink-muted); font-weight: var(--weight-semibold); }
+.account-root .account-error { position: sticky; top: calc(var(--header-height) + var(--space-2)); z-index: 5; }
+.account-root .account-status:empty { display: none; }
+.account-root .panel-head { min-height: 64px; padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.account-root .panel-body { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+
+.account-root .account-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 160px auto;
+  align-items: end;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.account-root .account-list { margin: 0; padding: 0; list-style: none; }
+.account-root .account-list li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 46px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-line-soft);
+  font-size: var(--text-sm);
+}
+.account-root .account-create + .account-list li:first-child { border-top-color: var(--color-line); }
+.account-root .panel-body > .account-list:first-child li:first-child { border-top: 0; padding-top: 0; }
+.account-root .account-list li:last-child { padding-bottom: 0; }
+.account-root .account-list b { font-weight: var(--weight-semibold); color: var(--color-ink); }
+.account-root .account-list time { color: var(--color-ink-subtle); font-size: var(--text-xs); white-space: nowrap; }
+.account-root .account-role { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink-muted); }
+.account-root .account-self { font-size: var(--text-xs); padding-right: var(--space-2); }
+.account-root .account-disable:hover:not(:disabled) { color: var(--color-danger); border-color: var(--color-danger-line); background: var(--color-danger-soft); }
+.account-root .trash-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.account-root .trash-name { color: var(--color-ink); }
+.account-root .activity-list span { color: var(--color-ink-muted); }
+.account-root .activity-filter { width: auto; min-width: 160px; }
+.account-root .account-empty { color: var(--color-ink-muted); font-size: var(--text-sm); }
+.account-root .loading-block { padding: var(--space-5); }
+
+@media (max-width: 700px) {
+  .account-root .login-card { padding: var(--space-5); margin-top: var(--space-6); }
+  .account-root .panel-head, .account-root .panel-body { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .account-root .account-create { grid-template-columns: 1fr; }
+  .account-root .account-list li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
+  .account-root .account-list li > :is(b, .trash-name) { grid-column: 1 / -1; }
+  .account-root .activity-list li { grid-template-columns: 1fr; }
+  .account-root .activity-list time { grid-row: 3; }
+  .account-root .activity-filter { min-width: 0; max-width: 55%; }
+}
