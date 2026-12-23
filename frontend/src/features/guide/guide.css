@@ -1,26 +1,34 @@
-/* 이용 가이드: a reading surface, one column at a comfortable measure. */
 .guide-page {
-  max-width: 760px;
+  max-width: 1320px;
   margin: 0 auto;
   padding-top: var(--space-4);
 }
 .guide-page .guide-head { padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-line); }
 .guide-page .guide-head .page-title { font-size: var(--text-3xl); }
 
-.guide-page .guide-section {
+.guide-flow {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-7) 0 var(--space-6);
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: clamp(32px, 4vw, 64px);
+  row-gap: var(--space-5);
+  padding-block: var(--space-6);
   border-bottom: 1px solid var(--color-line);
 }
-.guide-page .guide-section-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xl); }
-.guide-page .guide-section-title svg { color: var(--color-accent); flex: none; }
-.guide-page .guide-section p {
-  max-width: 70ch;
-  color: var(--color-ink);
-  font-size: var(--text-lg);
-  line-height: 1.75;
+.guide-section {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
 }
+.guide-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xl);
+  color: var(--color-accent-ink);
+}
+.guide-next { margin-left: auto; }
+.guide-section h3 { font-size: var(--text-lg); margin-bottom: var(--space-1); }
+.guide-section p { color: var(--color-ink-muted); font-size: 15px; line-height: 1.7; }
 .guide-page .guide-link {
   justify-self: start;
   display: inline-flex;
@@ -46,9 +54,11 @@
 }
 .guide-page .guide-footer a { display: inline-flex; align-items: center; gap: 4px; }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .guide-page { padding-top: 0; }
   .guide-page .guide-head .page-title { font-size: var(--text-2xl); }
-  .guide-page .guide-section p { font-size: var(--text-md); }
-  .guide-page .guide-section { padding: var(--space-6) 0 var(--space-5); }
+  .guide-flow { grid-template-columns: 1fr; }
+  .guide-section { grid-row: auto; grid-template-rows: auto; gap: var(--space-4); }
+  .guide-section + .guide-section { padding-top: var(--space-5); border-top: 1px solid var(--color-line); }
+  .guide-next { display: none; }
 }
