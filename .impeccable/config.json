@@ -7,7 +7,7 @@
         "rule": "dark-glow",
         "value": "*",
         "files": [
-          "index.html"
+          "web/pages/index.html"
         ],
         "createdAt": "2026-12-18T00:44:40.808Z",
         "reason": "Codex review: shared CSS uses unblurred inset lines for active step and selected grid cells. The white dialog has a downward shadow on a light surface."
@@ -16,7 +16,7 @@
         "rule": "dark-glow",
         "value": "*",
         "files": [
-          "guide.html"
+          "web/pages/guide.html"
         ],
         "createdAt": "2026-12-18T00:44:40.819Z",
         "reason": "Codex review: the guide imports shared workspace rules but has no glowing elements. The zero-offset inset is a hard selection line in the workspace."
@@ -25,10 +25,20 @@
         "rule": "wide-tracking",
         "value": "*",
         "files": [
-          "guide.html"
+          "web/pages/guide.html"
         ],
         "createdAt": "2026-12-18T00:53:21.025Z",
         "reason": "Codex review: guide.html footer line 52 uses 0.05em only for the short uppercase LABEL WORKSPACE label. Korean description and credit explicitly set letter-spacing to 0."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "web/pages/guide.html",
+          "web/pages/tickets.html"
+        ],
+        "createdAt": "2026-12-22T07:58:29.801Z",
+        "reason": "Static scanner resolves the FastAPI /style.css route as a missing file. Chromium verified heading/body sizes of 24/13 for guide and 20/12 to 23/12 for tickets at 390 and 1280px."
       }
     ]
   }

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 현황 | 라벨 작업실</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css?v=65">
+  <script src="/admin.js?v=15" defer></script>
+</head>
+<body class="operations">
+  <header class="topbar app-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><b>라벨 작업실</b></a>
+    <nav class="top-nav service-menu" aria-label="서비스 메뉴">
+      <!-- service-menu -->
+    </nav>
+    <!-- admin-access-note -->
+  </header>
+  <main id="workspace-main" class="admin-dashboard">
+    <div class="admin-heading">
+      <h1>관리자 현황</h1>
+      <div class="admin-controls" role="group" aria-label="조회 설정">
+        <label class="admin-select with-icon i-users">
+          <span>계정</span>
+          <select id="usage-account"><option value="">전체 계정</option></select>
+        </label>
+        <label class="admin-select with-icon i-calendar-time">
+          <span>조회 기간</span>
+          <select id="usage-days" aria-describedby="usage-period usage-comparison"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option></select>
+        </label>
+        <button type="button" class="with-icon i-refresh btn" id="usage-refresh">새로고침</button>
+        <div class="admin-filter-context" hidden>
+          <span id="usage-period"></span>
+          <span id="usage-comparison"></span>
+        </div>
+      </div>
+    </div>
+    <p id="usage-status" role="status">사용량을 불러오는 중입니다.</p>
+    <div id="usage-content" hidden>
+      <dl class="admin-metrics main-panel">
+        <div><dt class="with-icon i-users">사용 계정</dt><dd id="active-users"></dd><small id="enabled-accounts"></small></div>
+        <div><dt class="with-icon i-activity">작업 요청</dt><dd id="usage-calls"></dd><small id="usage-failed"></small></div>
+        <div><dt class="with-icon i-tags">생성 라벨</dt><dd id="usage-labels"></dd><small>PDF 생성 기준</small></div>
+        <div><dt class="with-icon i-template">저장된 템플릿</dt><dd id="usage-templates"></dd><small>현재 기준</small></div>
+        <div><dt class="with-icon i-messages">미완료 개선 요청</dt><dd id="usage-tickets"></dd><a href="/tickets">요청 목록</a></div>
+      </dl>
+      <div class="admin-views" role="group" aria-label="현황 보기">
+        <button aria-controls="overview" aria-pressed="true">사용 개요</button>
+        <button aria-controls="workload" aria-pressed="false">업무 분석</button>
+        <button aria-controls="health" aria-pressed="false">운영 상태 <span id="error-count"></span></button>
+        <small id="checked-at"></small>
+      </div>
+      <div id="overview" class="admin-grid">
+        <section class="main-panel">
+          <h2 class="with-icon i-chart-line">계정별 작업 비교</h2>
+          <p>일별 요청 추이 (상위 8개 계정과 기타)</p>
+          <div id="usage-account-chart" class="usage-chart"></div>
+          <details><summary>계정별 수치 보기</summary><div class="admin-scroll" id="usage-users" role="region" aria-label="계정별 작업 비교" tabindex="0"></div></details>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-chart-bar">일별 작업량</h2>
+          <p>계정별 누적 요청</p>
+          <div id="usage-trend" class="usage-chart"></div>
+          <details><summary>일별 수치 보기</summary><div class="admin-scroll" id="usage-daily"></div></details>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-chart-donut">기능별 사용량</h2>
+          <p>요청 처리 결과</p>
+          <div id="usage-feature-chart" class="usage-chart" aria-label="기능별 사용량 차트"></div>
+          <details><summary>기능별 수치 보기</summary><div class="admin-scroll" id="usage-features"></div></details>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-history">최근 작업</h2>
+          <p>작업 유형별 요청 비중</p>
+          <div id="usage-pies"></div>
+          <details><summary>최근 작업 기록 보기</summary><div class="admin-scroll" id="usage-recent"></div></details>
+        </section>
+      </div>
+      <div id="workload" class="admin-grid" hidden>
+        <section class="main-panel">
+          <h2 class="with-icon i-calendar-time">요일별 작업량</h2>
+          <p id="peak-time"></p>
+          <div id="weekday-chart" aria-label="요일별 요청 건수"></div>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-trophy">템플릿별 라벨 생성량</h2>
+          <p>PDF에 포함된 장수 기준 상위 10개</p>
+          <ol id="template-rank"></ol>
+          <small id="untracked"></small>
+        </section>
+        <section class="main-panel full-panel">
+          <h2 class="with-icon i-chart-histogram">일별 라벨 생성량 <small>최근 1년</small></h2><p id="label-peak"></p>
+          <div class="label-calendar-scroll"><div id="label-volume" class="label-calendar" aria-label="날짜별 라벨 생성량"></div></div>
+          <small id="label-calendar-period"></small>
+          <div id="calendar-key" class="calendar-key" role="group" aria-label="색상별 생성량 범위"></div>
+        </section>
+      </div>
+      <div id="health" class="admin-grid" hidden>
+        <section class="main-panel full-panel">
+          <h2 class="with-icon i-heartbeat">최근 운영 기록</h2>
+          <div id="last-check"></div>
+          <h2 class="with-icon i-server">기간별 요청 처리 현황</h2>
+          <p>선택 기간에 기록한 요청 기준입니다. P95는 요청 100건 중 약 95건이 처리된 시간입니다.</p>
+          <dl id="health-summary"></dl>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-bolt">기능별 응답 시간</h2><p>처리 시간이 긴 기능부터 표시합니다.</p>
+          <div class="admin-scroll" id="latency"></div>
+        </section>
+        <section class="main-panel">
+          <h2 class="with-icon i-alert-triangle">최근 오류</h2><p>4xx는 요청 오류, 5xx는 서버 오류입니다. 최근 20건까지 표시합니다.</p>
+          <div class="admin-scroll" id="error-log"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

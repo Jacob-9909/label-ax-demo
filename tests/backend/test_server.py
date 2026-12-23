@@ -3,13 +3,20 @@ from unittest.mock import patch
 
 import fitz
 from fastapi import HTTPException
-import server
+from label_workspace import server
+from label_workspace import label_ocr
 
 
 class PipelineTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = server.sample_pdf()
+
+    def test_label_ocr_uses_verified_v6_detector(self):
+        image = object()
+        with patch.object(label_ocr, '_recognize_image', return_value=([], 0)) as recognize:
+            self.assertEqual(label_ocr.recognize_image(image), ([], 0))
+        self.assertEqual(recognize.call_args.kwargs['detector_model'].name, 'PP-OCRv6_det_small.onnx')
 
     def test_extract_sample_with_images(self):
         rows, modes = server.extract_pdf(self.data)
@@ -47,6 +54,13 @@ class PipelineTest(unittest.TestCase):
             server.output_pdf(server.PrintJob(revision=0, rows=rows))
         self.assertIn('들어가지 않습니다', caught.exception.detail)
 
+    def test_non_ascii_digits_are_reported_as_invalid(self):
+        rows, _ = server.extract_pdf(self.data)
+        row = {**rows[0], 'invoice_qty':'²', 'label_qty':'²'}
+        with self.assertRaises(HTTPException) as caught:
+            server.validate_print(server.PrintJob(revision=0, rows=[row]))
+        self.assertEqual(caught.exception.status_code, 400)
+
     def test_each_product_uses_own_layout_on_separate_pages(self):
         rows, _ = server.extract_pdf(self.data)
         rows = rows[:2]
@@ -77,12 +91,12 @@ class PipelineTest(unittest.TestCase):
         rows[0]['label_qty'] = '99'
         settings = {'width': 90, 'height': 52, 'font_size': 9}
         job = server.PreviewJob(revision=3, rows=rows, settings=settings, index=0)
-        with patch.object(server, 'workspace', return_value={'revision': 3, 'rows': rows, 'settings': settings}):
+        with patch.object(server, 'sql'), patch.object(server, 'workspace', return_value={'revision': 3, 'rows': rows, 'settings': settings}):
             result = server.preview_pdf(job)
         with fitz.open(stream=result.body, filetype='pdf') as doc:
             self.assertEqual(doc[0].get_text().count('GD-2601-KR'), 1)
             self.assertIn('변경된 상품', doc[0].get_text().replace('\u00a0', ' '))
-        with patch.object(server, 'workspace', return_value={'revision': 4, 'rows': rows, 'settings': settings}):
+        with patch.object(server, 'sql'), patch.object(server, 'workspace', return_value={'revision': 4, 'rows': rows, 'settings': settings}):
             with self.assertRaises(HTTPException) as caught:
                 server.preview_pdf(job)
             self.assertEqual(caught.exception.status_code, 409)
@@ -96,22 +110,26 @@ class PipelineTest(unittest.TestCase):
             with self.assertRaises(HTTPException) as caught:
                 server.update_template(5, template)
         self.assertEqual(caught.exception.status_code, 409)
-        self.assertIn('WHERE id=5 AND revision=2', query.call_args.args[0])
+        self.assertIn('WHERE id=5 AND user_id=', query.call_args.args[0])
+        self.assertIn('AND revision=2', query.call_args.args[0])
         self.assertNotIn("업체 '1'", query.call_args.args[0])
 
     def test_template_elements_control_pdf_content_and_position(self):
         rows, _ = server.extract_pdf(self.data)
         rows = rows[:1]
         rows[0]['invoice_qty'] = rows[0]['label_qty'] = '1'
+        rows[0]['label_copy'] = '열원에서 멀리 보관'
         rows[0]['layout'] = {'width': 90, 'height': 52, 'font_size': 9, 'elements': [
             {'key': 'name', 'label': '제품: ', 'x': 4, 'y': 4, 'width': 80, 'height': 8},
             {'key': 'static', 'text': '전용 안내 문구', 'x': 4, 'y': 20, 'width': 80, 'height': 8, 'align': 'left'},
+            {'key': 'label_copy', 'x': 4, 'y': 30, 'width': 80, 'height': 8},
         ]}
         pdf = server.output_pdf(server.PrintJob(revision=0, rows=rows))
         with fitz.open(stream=pdf, filetype='pdf') as doc:
             text = doc[0].get_text().replace('\u00a0', ' ')
             self.assertIn('제품: 윈터', text)
             self.assertIn('전용 안내 문구', text)
+            self.assertIn('열원에서 멀리 보관', text)
             self.assertNotIn(rows[0]['origin'], text)
             blocks = doc[0].get_text('blocks')
             self.assertGreater(blocks[1][1], blocks[0][1])
@@ -129,7 +147,7 @@ class PipelineTest(unittest.TestCase):
         for row in rows: row['age'] = row['age'] or '14세 이상'; row['invoice_qty'] = row['label_qty'] = '1'
         settings = server.Layout(width=90, height=52, font_size=9)
         current = {'revision': 3, 'rows': rows, 'settings': settings.model_dump(exclude_none=True)}
-        with patch.object(server, 'workspace', return_value=current):
+        with patch.object(server, 'sql'), patch.object(server, 'workspace', return_value=current):
             response = server.render_pdf(server.RenderJob(revision=3, rows=rows, settings=settings, index=1))
             with fitz.open(stream=response.body, filetype='pdf') as doc:
                 text = doc[0].get_text()
@@ -144,8 +162,8 @@ class PipelineTest(unittest.TestCase):
         rows[0].update(kc_required='예', kc='KC123', label_qty='1', invoice_qty='1')
         rows[1]['origin'] = ''
         job = server.PreflightJob(revision=3, rows=rows, indices=[0])
-        current = dict(revision=3, rows=rows, settings=job.settings.model_dump(exclude_none=True))
-        with patch.object(server, 'workspace', return_value=current):
+        current = dict(revision=3, rows=rows, settings={'width':90,'height':52,'font_size':9})
+        with patch.object(server, 'sql'), patch.object(server, 'workspace', return_value=current):
             self.assertEqual(server.preflight(job), {'errors': [], 'count': 1})
             rows[0]['layout'] = dict(width=90,height=52,font_size=9,elements=[
                 dict(key='name',x=2,y=2,width=80,height=14)])
@@ -180,6 +198,19 @@ class PipelineTest(unittest.TestCase):
             self.assertIn('확인 문구', text)
             self.assertEqual(len(doc[0].get_drawings()),6)
 
+    def test_narrow_grid_row_respects_printable_area(self):
+        layout=server.Layout(width=40, height=25, font_size=1, grid={
+            'rows':[1,24], 'cols':[40], 'cells':[
+                {'row':0,'col':0,'key':'static','text':'A'},
+                {'row':1,'col':0,'key':'empty'}]})
+        with fitz.open() as doc:
+            page=doc.new_page()
+            page.insert_font(fontname='korean',fontfile=str(server.font_path()))
+            server.draw_label(page,fitz.Rect(0,0,40*server.MM,25*server.MM),layout,{})
+            self.assertIn('A',page.get_text())
+            with self.assertRaises(HTTPException):
+                server.draw_label(page,page.rect,layout.model_copy(update={'font_size':9}),{})
+
     def test_grid_accepts_one_point_and_cell_overrides(self):
         rows, _ = server.extract_pdf(self.data)
         rows = rows[:1]
@@ -205,6 +236,19 @@ class PipelineTest(unittest.TestCase):
         grid['cells']=[{'row':0,'col':0,'key':'name'}]
         with self.assertRaises(ValueError):
             server.Layout(width=40,height=25,font_size=8,grid=grid)
+
+    def test_small_label_import_and_preview_keep_page_size(self):
+        with fitz.open() as doc:
+            page=doc.new_page(width=20*server.MM,height=10*server.MM)
+            page.insert_text((3,10),'ABC123',fontsize=6)
+            draft=server.template_import.analyze(doc.tobytes(),'small.pdf',server.recognize_image)
+        layout=server.Layout(**draft['template']['layout'])
+        self.assertEqual((layout.width,layout.height),(20,10))
+        preview=server.template_preview(server.TemplatePreview(layout=layout,row={'sku':'ABC123'}))
+        self.assertEqual((preview['columns'],preview['lines']),(8,21))
+        for invalid in [0,-1]:
+            with self.assertRaises(ValueError):
+                server.Layout(width=invalid,height=10,font_size=6)
 
     def test_template_preview_marks_overflow_without_saving(self):
         layout = server.Layout(width=40, height=25, font_size=9, grid={
@@ -242,6 +286,11 @@ class FakeUpload:
 
 
 class BatchImportTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        sql_patch = patch.object(server, 'sql', return_value='1')
+        self.sql = sql_patch.start()
+        self.addCleanup(sql_patch.stop)
+
     async def test_multiple_files_keep_provenance_and_share_atomic_update(self):
         files=[FakeUpload('first.pdf',b'first'),FakeUpload('second.pdf',b'second')]
         with patch.object(server,'extract_pdf',side_effect=[([{'sku':'A'}],['텍스트']),([{'sku':'B'}],['OCR'])]), patch.object(server,'sql',return_value='4') as query:
@@ -253,6 +302,33 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('revision=3',statement)
         self.assertIn('WHERE EXISTS (SELECT 1 FROM changed_revision)',statement)
         self.assertIn('COMMIT;',statement)
+
+    async def test_import_runs_extraction_and_sql_off_event_loop(self):
+        from threading import get_ident
+        event_thread = get_ident()
+        threads = []
+
+        def extract(*_):
+            threads.append(get_ident())
+            return [{'sku':'A'}], ['텍스트']
+
+        def save(_query):
+            threads.append(get_ident())
+            return '4'
+
+        with patch.object(server, 'extract_pdf', side_effect=extract), patch.object(server, 'sql', side_effect=save):
+            await server.import_files([FakeUpload('first.pdf', b'first')], 3)
+        self.assertEqual(len(threads), 2)
+        self.assertNotIn(event_thread, threads)
+
+    def test_xlsx_uncompressed_limit(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        data=BytesIO()
+        with ZipFile(data, 'w') as book:
+            book.writestr('xl/worksheets/sheet1.xml', 'cells')
+        with self.assertRaisesRegex(server.excel_import.ExcelError, '압축 해제'):
+            server.excel_import.check_xlsx_size(data.getvalue(), 4, '상품 마스터 엑셀')
 
     async def test_invalid_file_does_not_replace_existing_work(self):
         files=[FakeUpload('first.pdf',b'first'),FakeUpload('broken.pdf',b'broken')]
@@ -270,10 +346,13 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.status_code,409)
 
 
-    async def test_design_file_becomes_grid_template_without_saving(self):
+    async def test_design_file_archives_source_without_creating_template(self):
         data = server.template_import.sample_design('grid')
-        with patch.object(server, 'sql', side_effect=AssertionError('import must not touch the database')):
-            result = await server.template_import_file(FakeUpload('vendor-label.ai', data))
+        result = await server.template_import_file(FakeUpload('vendor-label.ai', data))
+        statement = self.sql.call_args.args[0]
+        self.assertIn("VALUES ('design_import'", statement)
+        self.assertIn(server.encoded(data), statement)
+        self.assertNotIn('INSERT INTO label_templates', statement)
         layout = result['template']['layout']
         self.assertEqual(result['mode'], 'grid')
         self.assertEqual((layout['width'], layout['height']), (90.0, 52.0))
@@ -333,6 +412,18 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result['rows'][0][2], '윈터 베어 아크릴 키링')
         legacy = await server.import_table(FakeUpload('old.csv', ('sku,name,price_krw,spec,origin,caution,age,kc,invoice_qty,label_qty,kc_required\n' 'A-1,상품,1000,면,한국,주의,성인,,1,1,아니요\n').encode()))
         self.assertEqual([c['field'] for c in legacy['columns']], ['sku', 'name', 'price_krw', 'spec', 'origin', 'caution', 'age', 'kc', 'invoice_qty', 'label_qty', 'kc_required'])
+
+    async def test_mapping_uses_value_shape_and_leaves_bare_quantity_unassigned(self):
+        read = server.excel_import.read_workbook
+        data = ('관리코드,상품명,생산지역,수량,출력매수\n'
+                'AB-001,아크릴 키링,한국,20,5매\nCD-002,파우치,베트남,40,8매').encode()
+        columns = read(data, 'vendor.csv')['columns']
+        self.assertEqual([c['field'] for c in columns], ['sku','name','origin',None,'label_qty'])
+        self.assertIn('상품 코드 형식', columns[0]['reason'])
+        bad = data.decode().replace('AB-001', '설명 문장').encode()
+        self.assertIsNone(read(bad, 'vendor.csv')['columns'][0]['field'])
+        competing = ('관리코드,내부코드,상품명\nAB-001,XY-01,키링\nCD-002,ZZ-02,파우치').encode()
+        self.assertEqual([c['field'] for c in read(competing, 'vendor.csv')['columns']], [None,None,'name'])
 
     async def test_excel_rejects_xls_and_headerless_sheets(self):
         import io

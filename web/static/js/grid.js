@@ -1,5 +1,9 @@
 'use strict';
+const GRID_MIN_MM=1;
 const emptyCell=(row,col)=>({row,col,row_span:1,col_span:1,key:'empty',label:'',text:'',align:'left',font_size:null});
+function resetCellFontSizes(grid) {
+  return {...grid,cells:grid.cells.map(cell=>({...cell,font_size:null}))};
+}
 function distributeTenths(sizes,total) {
   const units=Math.round(total*10),sum=sizes.reduce((a,b)=>a+b,0);
   if(!Number.isFinite(total)||sum<=0)throw Error('크기를 확인하세요.');
@@ -8,12 +12,16 @@ function distributeTenths(sizes,total) {
   const order=raw.map((n,i)=>({i,fraction:n-parts[i]})).sort((a,b)=>b.fraction-a.fraction||a.i-b.i);
   for(let j=0;j<rest;j++)parts[order[j%order.length].i]++;
   const result=parts.map(n=>n/10);
-  if(result.some(n=>n<4))throw Error('변경한 크기에서 모든 행과 열이 4mm 이상이어야 합니다.');
+  if(result.some(n=>n<GRID_MIN_MM))throw Error(`변경한 크기에서 모든 행과 열이 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
   return result;
 }
 function partition(total,count) { return distributeTenths(Array(count).fill(1),total); }
 
 function createGrid(width,height) {
+  // Keep a single cell for free layouts too small for the default grid.
+  if(Math.min(width,height)<3*GRID_MIN_MM){
+    return {rows:[Math.max(GRID_MIN_MM,height)],cols:[Math.max(GRID_MIN_MM,width)],cells:[emptyCell(0,0)]};
+  }
   const cells=[];
   for(let r=0;r<3;r++)for(let c=0;c<3;c++)cells.push(emptyCell(r,c));
   for(const [index,key,label] of [[0,'name',''],[3,'origin','원산지: '],[4,'age','연령: '],[5,'price_krw',''],[6,'caution','주의: ']]) Object.assign(cells[index],{key,label});
@@ -58,26 +66,24 @@ function removeGridAxis(grid,axis) {
   const start=axis==='rows'?'row':'col',span=axis==='rows'?'row_span':'col_span';
   const affected=grid.cells.filter(c=>c[start]+c[span]>last);
   if(affected.some(c=>c[start]!==last||c[span]!==1||c.key!=='empty'||c.label||c.text))throw Error('마지막 행 또는 열의 셀을 비우고 병합을 해제한 뒤 삭제하세요.');
-  const minimum=axis==='cols'?40:25;
-  if(Math.round((sizes.reduce((a,b)=>a+b,0)-sizes[last])*10)/10<minimum)throw Error(`삭제하면 라벨 ${axis==='cols'?'가로':'세로'} 크기가 ${minimum}mm보다 작아집니다.`);
   sizes.pop();
   return {...grid,[axis]:sizes,cells:grid.cells.filter(c=>!affected.includes(c))};
 }
 function resizeGridAxis(grid,axis,index,value) {
   const sizes=[...grid[axis]],other=index<sizes.length-1?index+1:index-1;
-  if(other<0||!Number.isFinite(value)||value<4)throw Error('인접 칸과 함께 조정하며 각 칸은 4mm 이상이어야 합니다.');
+  if(other<0||!Number.isFinite(value)||value<GRID_MIN_MM)throw Error(`인접 칸과 함께 조정하며 각 칸은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
   value=Math.round(value*10)/10;
   const next=Math.round((sizes[other]+sizes[index]-value)*10)/10;
-  if(next<4)throw Error('인접 칸은 4mm 이상이어야 합니다.');
+  if(next<GRID_MIN_MM)throw Error(`인접 칸은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
   sizes[index]=Math.round(value*10)/10;sizes[other]=next;return {...grid,[axis]:sizes};
 }
 function resizeGridOuter(grid,axis,value) {
   const sizes=[...grid[axis]],total=Math.round(sizes.reduce((a,b)=>a+b,0)*10)/10;
-  const min=axis==='cols'?40:25,max=axis==='cols'?190:130;
+  const max=axis==='cols'?190:130;
   value=Math.round(value*10)/10;
-  if(!Number.isFinite(value)||value<min||value>max)throw Error(`라벨 ${axis==='cols'?'가로':'세로'} 크기는 ${min}~${max}mm여야 합니다.`);
+  if(!Number.isFinite(value)||value>max)throw Error(`라벨 ${axis==='cols'?'가로':'세로'} 크기는 ${max}mm 이하여야 합니다.`);
   const last=Math.round((sizes.at(-1)+value-total)*10)/10;
-  if(last<4)throw Error('마지막 행과 열은 4mm 이상이어야 합니다.');
+  if(last<GRID_MIN_MM)throw Error(`마지막 행과 열은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
   sizes[sizes.length-1]=last;return {...grid,[axis]:sizes};
 }
 function scaleGridAxis(grid,axis,total) {

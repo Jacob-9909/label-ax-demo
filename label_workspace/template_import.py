@@ -15,7 +15,7 @@ import numpy as np
 
 MM = 72/25.4
 FIELDS = {'name': '상품명', 'sku': 'SKU', 'price_krw': '가격', 'spec': '규격 / 재질', 'origin': '원산지', 'age': '사용 연령', 'kc': 'KC 번호', 'caution': '주의사항', 'static': '고정 문구'}
-LIMITS = {'width': (40, 190), 'height': (25, 130)}
+MAX_WIDTH, MAX_HEIGHT = 190, 130
 
 # Keyword that names the field when it starts a line ("원산지: 대한민국", "Made in Korea").
 LABEL_RULES = [
@@ -82,12 +82,12 @@ def segments(page):
 
 def find_label_area(page, rects, text_boxes):
     w, h = page.rect.width/MM, page.rect.height/MM
-    if w <= LIMITS['width'][1]+10 and h <= LIMITS['height'][1]+10:
+    if w <= MAX_WIDTH+10 and h <= MAX_HEIGHT+10:
         return fitz.Rect(page.rect), f'페이지(아트보드) 크기 {w:.1f} × {h:.1f} mm'
     candidates = []
     for r in rects:
         rw, rh = r.width/MM, r.height/MM
-        if 30 <= rw <= 200 and 20 <= rh <= 140:
+        if 0 < rw <= MAX_WIDTH+10 and 0 < rh <= MAX_HEIGHT+10:
             inside = sum(1 for b in text_boxes if r.contains(fitz.Point((b.x0+b.x1)/2, (b.y0+b.y1)/2)))
             if inside >= 2: candidates.append((-inside, r.y0, r.x0, r))
     if candidates:
@@ -169,7 +169,7 @@ def detect_grid(area, horizontal, vertical):
     def bounds(start, inner, end):
         out = [start]
         for v in inner:
-            if v-out[-1] >= 4*MM and end-v >= 4*MM: out.append(v)
+            if v-out[-1] >= MM and end-v >= MM: out.append(v)
         return out + [end]
     ybounds, xbounds = bounds(area.y0, ys, area.y1), bounds(area.x0, xs, area.x1)
     rows, cols = len(ybounds)-1, len(xbounds)-1
@@ -293,22 +293,19 @@ def analyze(data, name, recognize):
         request, response = map_fields(items)
         mapped = response['items']
         product = sum(1 for m in mapped if m['field'] != 'static')
-        steps.append({'title': 'LLM 항목 매핑 (예시)', 'status': 'info', 'detail': f'{len(items)}개 중 {product}개를 상품 항목, {len(items)-product}개를 고정 문구로 분류했습니다. 실제 LLM 대신 같은 형식의 규칙 결과를 사용합니다.'})
+        steps.append({'title': '항목 자동 분류', 'status': 'info', 'detail': f'{len(items)}개 중 {product}개를 상품 항목, {len(items)-product}개를 고정 문구로 분류했습니다.'})
 
-        # Scale designs that exceed the template limits; enlarge tiny ones without moving content.
-        scale = min(1, LIMITS['width'][1]/width, LIMITS['height'][1]/height)
+        scale = min(1, MAX_WIDTH/width, MAX_HEIGHT/height)
         if scale < 1: notes.append(f'라벨이 템플릿 최대 크기보다 커서 {scale*100:.0f}%로 줄였습니다.')
-        out_w, out_h = max(LIMITS['width'][0], width*scale), max(LIMITS['height'][0], height*scale)
-        if out_w > width*scale+0.05 or out_h > height*scale+0.05: notes.append('라벨이 최소 크기(40 × 25mm)보다 작아 오른쪽과 아래에 여백을 더했습니다.')
+        out_w, out_h = width*scale, height*scale
         sizes = Counter(round(i['size']*scale*2)/2 for i in items)
         font = max(1, min(18, sizes.most_common(1)[0][0]))
 
         if grid:
             rows = [r/MM*scale for r in grid['rows']]; cols = [c/MM*scale for c in grid['cols']]
-            rows[-1] += out_h-height*scale; cols[-1] += out_w-width*scale
             rows, cols = fit_tenths(rows, round(out_h, 1)), fit_tenths(cols, round(out_w, 1))
-            if min(rows+cols) < 4:
-                raise DesignError('줄인 뒤 4mm보다 좁은 칸이 생깁니다. 원본 라벨 크기를 확인해 주세요.')
+            if min(rows+cols) < 1:
+                raise DesignError('줄인 뒤 1mm보다 좁은 칸이 생깁니다. 원본 라벨 크기를 확인해 주세요.')
             cells, slot_items = [], []
             for index, cell in enumerate(grid['cells']):
                 out = {k: cell[k] for k in ('row', 'col', 'row_span', 'col_span')}
@@ -337,7 +334,7 @@ def analyze(data, name, recognize):
                 for other in placed:  # push down below anything it would overlap
                     if x < other[0]+other[2] and other[0] < x+w and y < other[1]+other[3] and other[1] < y+h: y = round(other[1]+other[3], 1)
                 h = round(min(h, H-y), 1)
-                if w < 1 or h < 1 or any(x < o[0]+o[2]-0.001 and o[0] < x+w-0.001 and y < o[1]+o[3]-0.001 and o[1] < y+h-0.001 for o in placed):
+                if w <= 0 or h <= 0 or any(x < o[0]+o[2]-0.001 and o[0] < x+w-0.001 and y < o[1]+o[3]-0.001 and o[1] < y+h-0.001 for o in placed):
                     notes.append(f"'{item['text'][:12]}'은 자리가 없어 제외했습니다."); continue
                 placed.append((x, y, w, h))
                 elements.append({'key': m['field'], 'label': m['label'] if m['field'] != 'static' else '', 'text': item['text'] if m['field'] == 'static' else '',

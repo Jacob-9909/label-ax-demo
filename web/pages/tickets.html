@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개선 요청 | 라벨 작업실</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/style.css?v=65">
+  <script src="/tickets.js?v=4" defer></script>
+</head>
+<body class="operations">
+  <header class="topbar app-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><b>라벨 작업실</b></a>
+    <nav class="top-nav service-menu" aria-label="서비스 메뉴">
+      <!-- service-menu -->
+    </nav>
+    <!-- admin-access-note -->
+  </header>
+  <main id="workspace-main" class="ticket-board">
+    <section class="main-panel">
+      <div class="section-head ticket-heading">
+        <div><h1 class="with-icon i-ticket">개선 요청</h1><p>작업 중 발견한 오류와 개선할 점을 등록하고 진행 상태를 확인하세요.</p></div>
+        <button type="button" class="with-icon i-plus btn primary" id="ticket-new" disabled>요청 등록</button>
+      </div>
+      <div class="ticket-tools">
+        <label>상태 <select id="ticket-filter"><option value="">전체</option><option value="open">접수</option><option value="in_progress">진행 중</option><option value="planned">반영 예정</option><option value="deployed">배포 완료</option></select></label>
+        <button type="button" class="with-icon i-refresh btn" id="ticket-refresh" disabled>새로고침</button>
+      </div>
+      <p id="ticket-status" role="status">요청을 불러오는 중입니다.</p>
+      <div id="ticket-list"></div>
+    </section>
+  </main>
+  <dialog id="ticket-dialog" aria-labelledby="ticket-form-title">
+    <form id="ticket-form" class="dialog-content">
+      <h2 id="ticket-form-title">개선 요청 등록</h2>
+      <label>유형<select name="kind"><option value="bug">버그</option><option value="improvement">개선</option></select></label>
+      <label>제목<input name="title" maxlength="120" required autofocus></label>
+      <label>내용<textarea name="description" aria-describedby="ticket-image-hint" maxlength="4000" rows="5" placeholder="오류가 난 화면과 재현 순서 또는 바라는 동작을 적어 주세요." required></textarea></label>
+      <div class="ticket-attachment">
+        <small id="ticket-image-hint">내용 칸에 스크린샷을 붙여넣거나 파일을 선택하세요. PNG, JPEG, WebP 1장, 최대 5MB.</small>
+        <label>스크린샷 파일 선택<input id="ticket-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <div id="ticket-image-preview" hidden>
+          <button type="button" class="btn" id="ticket-image-remove">이미지 빼기</button>
+        </div>
+      </div>
+      <p id="ticket-form-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="btn" id="ticket-cancel">취소</button><button class="btn primary">등록</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

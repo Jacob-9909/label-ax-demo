@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {snapBlock} = require('./geometry.js');
+const {snapBlock} = require('../../web/static/js/geometry.js');
 const rows=[{x:0,y:0,width:50,height:10},{x:0,y:20,width:50,height:10}];
 assert.deepEqual(snapBlock(rows,1,0,9.2,50,50),{x:0,y:10});
 assert.deepEqual(snapBlock(rows,1,0,19.2,50,50),{x:0,y:19});
@@ -8,7 +8,7 @@ assert.deepEqual(snapBlock([{x:0,y:0,width:10,height:10}],0,1.2,3.4,50,50),{x:0,
 assert.equal(snapBlock([{x:0,y:0,width:50,height:50},{x:0,y:0,width:10,height:10}],1,0,0,50,50),null);
 assert.equal(snapBlock([{x:0,y:0,width:60,height:5}],0,0,0,50,50),null);
 console.log('블록 정렬 검증 통과');
-const {reorderBlocks}=require('./geometry.js');
+const {reorderBlocks}=require('../../web/static/js/geometry.js');
 const blocks=[{key:'name',x:3,y:3,width:40,height:6},{key:'sku',x:3,y:9,width:40,height:6},{key:'origin',x:3,y:15,width:40,height:6}];
 const result=reorderBlocks(blocks,0,2,50,30);
 assert.deepEqual(result.map(x=>x.key),['sku','origin','name']);

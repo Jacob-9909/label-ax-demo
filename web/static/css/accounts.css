@@ -1,0 +1,43 @@
+.accounts [hidden]{display:none}
+.accounts main{max-width:1040px;padding:24px 20px 40px;margin:auto}
+.accounts section{padding:18px 20px;margin:14px 0;background:#fff;border:1px solid #dce3ee;border-radius:12px}
+.accounts #login{max-width:400px;margin:8vh auto 0;padding:32px}
+.accounts h1{font-size:23px;margin:0 0 18px;overflow-wrap:anywhere}
+.accounts h2{font-size:16px;margin:0}
+.accounts form,.accounts label{display:grid;gap:8px}
+.accounts form{gap:12px;margin-top:14px}
+.accounts label{font-size:13px;color:#37475e;font-weight:600}
+.accounts input,.accounts select,.accounts main button{font:inherit;border:1px solid #c8d3e3;border-radius:6px;background:#fff;min-width:0;padding:9px 12px;color:#20324e}
+.accounts input,.accounts #create select{min-height:42px;width:100%;font-size:15px;font-weight:400}
+.accounts main button{font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.accounts main button:hover{background:var(--ops-accent-soft)}
+.accounts main .primary{background:var(--ops-brand);border-color:var(--ops-brand);color:var(--ops-brand-ink);min-height:42px;font-size:14px}
+.accounts main .primary:hover{background:var(--ops-brand-hover);border-color:var(--ops-brand-hover)}
+.accounts main button:disabled{opacity:.55}
+.accounts p,.accounts time{font-size:13px;color:#586981;line-height:1.6;word-break:keep-all;margin:0}
+.accounts #create{grid-template-columns:1fr 1fr 145px auto;align-items:end}
+.accounts ul{padding:0;margin:12px 0 0;list-style:none}
+.accounts li,.history-heading{display:flex;align-items:center;gap:12px}
+.accounts li{border-top:1px solid #e7ebf2;padding:9px 0;min-height:42px}
+.accounts li:last-child{padding-bottom:0}
+.accounts li span{flex:1;overflow-wrap:anywhere}
+.accounts li b{width:140px;overflow-wrap:anywhere}
+.accounts .history-heading{justify-content:space-between}
+.accounts #notice{color:#165b41}
+.accounts #error{position:sticky;top:8px;color:#a32415;padding:12px;background:#fff1ef;border-radius:6px}
+@media(max-width:700px){
+  .accounts #create{grid-template-columns:1fr}
+  .accounts section,.accounts #login{padding:18px}
+  .accounts li{flex-wrap:wrap;gap:6px}
+  .accounts li b{width:100%}
+  .accounts #activity time{width:100%}
+  .accounts select{max-width:55%}
+  .accounts #create select{max-width:100%}
+}
+
+.accounts section{border-color:var(--ops-line);border-radius:8px}
+.accounts #login{max-width:420px;margin-top:clamp(32px,10vh,116px)}
+.accounts #profile h1{color:var(--ops-ink);font-size:25px;letter-spacing:-.025em}
+.accounts :is(input,select,main button){border-radius:6px;border-color:#aebcbf}
+.accounts main button:hover{background:var(--ops-accent-soft)}
+.accounts li{border-color:var(--ops-line)}

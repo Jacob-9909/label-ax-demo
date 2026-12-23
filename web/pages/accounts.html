@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>계정 | 라벨 작업실</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css?v=65">
+  <link rel="stylesheet" href="/accounts.css?v=5">
+  <script defer src="/accounts.js?v=2"></script>
+</head>
+<body class="accounts">
+  <header class="topbar app-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><b>라벨 작업실</b></a>
+    <nav class="top-nav service-menu" aria-label="서비스 메뉴">
+      <!-- service-menu -->
+    </nav>
+    <!-- admin-access-note -->
+  </header>
+  <main>
+    <p role="alert" id="error" hidden></p>
+    <section id="login" hidden>
+      <h1 class="with-icon i-lock">로그인</h1>
+      <p id="setup-info" hidden>처음 사용하는 작업실입니다. 사용자와 템플릿을 관리할 계정을 등록하세요.</p>
+      <form id="credentials">
+        <label>아이디<input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\-]+" title="영문, 숫자, 마침표, 밑줄, 하이픈으로 3~32자"></label>
+        <label>비밀번호<input type="password" name="password" autocomplete="current-password" required minlength="10" maxlength="128"></label>
+        <p class="rules" hidden>아이디는 영문과 숫자, 마침표, 밑줄, 하이픈으로 3~32자, 비밀번호는 10~128자로 입력하세요.</p>
+        <button class="primary">로그인</button>
+      </form>
+    </section>
+    <div id="profile" hidden>
+      <div class="account-profile-heading">
+        <h1 id="identity" class="with-icon i-user-circle"></h1>
+        <button id="logout" type="button" class="btn">로그아웃</button>
+      </div>
+      <p id="notice" role="status"></p>
+      <section id="users" hidden>
+        <h2 class="with-icon i-user-cog">계정 관리</h2>
+        <form id="create">
+          <label>아이디<input name="username" autocomplete="off" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\-]+" title="영문, 숫자, 마침표, 밑줄, 하이픈으로 3~32자"></label>
+          <label>비밀번호<input name="password" autocomplete="new-password" type="password" minlength="10" maxlength="128" required placeholder="10자 이상"></label>
+          <label>권한<select name="role"><option value="member">일반 사용자</option><option value="admin">관리자</option></select></label>
+          <button class="primary">계정 만들기</button>
+        </form>
+        <ul id="members"></ul>
+      </section>
+      <section id="trash" hidden>
+        <h2 class="with-icon i-trash">삭제한 템플릿</h2>
+        <ul id="deleted"></ul>
+      </section>
+      <section>
+        <div class="history-heading"><h2 class="with-icon i-history">최근 작업 이력</h2><select id="filter" aria-label="작업자" hidden></select></div>
+        <ul id="activity"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

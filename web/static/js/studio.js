@@ -4,10 +4,11 @@
 
 const MM_PX=96/25.4, PT_MM=25.4/72;
 const ZOOM_STEPS=[25,50,75,100,125,150,200,300,400,600,800];
-const fieldPrefixes={name:'',sku:'SKU: ',price_krw:'',spec:'규격: ',origin:'원산지: ',age:'연령: ',kc:'KC: ',caution:'주의: ',static:''};
+const fieldPrefixes={name:'',sku:'SKU: ',price_krw:'',spec:'규격: ',origin:'원산지: ',age:'연령: ',kc:'KC: ',caution:'주의: ',label_copy:'',static:''};
 let studioZoom='fit', studioMmPx=4, freeSelection=null, studioFieldNames=false, draggedField=null, studioResize=null;
 let studioHistory={past:[],future:[]}, previewTimer=null, previewSeq=0, studioObserver=null;
-const studioPreview={view:'label',sample:0,image:'',warnings:[],mode:'',columns:0,lines:0,loading:false,error:'',key:''};
+let openingPreviewPdf=false;
+const studioPreview={open:false,view:'label',sample:0,image:'',warnings:[],mode:'',columns:0,lines:0,loading:false,error:'',key:''};
 
 const iconPaths={
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
@@ -51,7 +52,7 @@ const num=(value,fallback)=>{const n=Number(value);return Number.isFinite(n)&&n>
 const fieldName=key=>key==='empty'?'빈 셀':templateFieldNames[key]||key;
 
 function studioSampleRow(){
-  return rows[studioPreview.sample]||{...Object.fromEntries(keys.map((k,i)=>[k,String(samples[0][i])])),kc_required:'아니요'};
+  return rows[studioPreview.sample]||Object.fromEntries(Object.entries(templateFieldNames).filter(([key])=>key!=='static').map(([key,label])=>[key,`{${label}}`]));
 }
 function slotSampleValue(slot){
   if(slot.key==='static')return slot.text;
@@ -102,10 +103,12 @@ function studioView(){
         ${message?`<div class="studio-notice" role="status">${esc(message)}</div>`:''}
         ${studioToolbar()}
         <div class="studio-pasteboard" id="studio-pasteboard">${studioArtboard()}</div>
-        <div class="studio-status" id="studio-status">${studioStatus()}</div>
-        ${studioPreviewDock()}
+        ${studioTip()}
       </section>
-      <aside class="studio-right" aria-label="속성">${studioInspector()}</aside>
+      <aside class="studio-right" aria-label="속성 및 PDF 미리보기">
+        ${studioInspector()}
+        ${studioPreviewDock()}
+      </aside>
     </div>
   </form></div>`;
 }
@@ -113,7 +116,7 @@ function studioState(){return templateEditing?(templateDirty?'저장하지 않�
 function studioBar(){
   const d=templateDraft;
   return `<header class="studio-bar">
-    <div class="studio-heading"><h2 tabindex="-1">템플릿 디자인</h2><span class="studio-state ${templateDirty?'dirty':''}" id="studio-state">${studioState()}</span></div>
+    <div class="studio-heading"><h2 tabindex="-1" class="with-icon i-template">템플릿 디자인</h2><span class="studio-state ${templateDirty?'dirty':''}" id="studio-state">${studioState()}</span></div>
     <div class="studio-identity">
       <label class="sr-only" for="tpl-vendor">업체명</label><input id="tpl-vendor" name="vendor" maxlength="100" required placeholder="업체명" value="${esc(d.vendor)}">
       <span aria-hidden="true">/</span>
@@ -125,43 +128,47 @@ function studioBar(){
     </div>
     <div class="studio-bar-actions">
       <div class="icon-group" role="group" aria-label="편집 기록">
-        <button type="button" class="icon-btn" id="studio-undo" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)">${icon('undo')}</button>
+        <button type="button" class="icon-btn" id="studio-undo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)">${icon('undo')}<span>되돌리기</span></button>
         <button type="button" class="icon-btn" id="studio-redo" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)">${icon('redo')}</button>
       </div>
       <div class="template-save"><button type="submit" class="btn primary" title="저장 (Ctrl+S)">${icon('save')}${templateEditing?'구성 저장':'템플릿 저장'}</button></div>
-      <button type="button" class="btn" data-go="3" ${rows.length?'':'disabled'}>라벨 생성${icon('arrowRight')}</button>
+      <button type="button" class="btn" data-go="3" ${rows.length?'':'disabled'}>라벨 인쇄${icon('arrowRight')}</button>
     </div>
   </header>`;
 }
+let libraryOpen=true;
 function studioLibrary(){
   return `<section class="studio-section studio-library">
-    <div class="studio-section-head"><h3>템플릿 <span>${templates.length}</span></h3><button type="button" class="btn-mini" id="new-template">${icon('plus')}새 템플릿</button></div>
-    <button type="button" class="import-entry" id="open-import">${icon('upload')}<span><b>파일로 템플릿 만들기</b><small>기존 PDF·AI 디자인을 분석해 초안을 만듭니다</small></span></button>
+    <div class="studio-section-head"><h3><button type="button" id="library-toggle" aria-controls="library-content" aria-expanded="${libraryOpen}">템플릿</button></h3><button type="button" class="btn-mini" id="new-template">${icon('plus')}새 템플릿</button></div>
+    <div id="library-content" ${libraryOpen?"":"hidden"}>
+    <button type="button" class="import-entry" id="open-import">${icon('upload')}<span><b>디자인 가져오기</b><small>PDF 또는 AI 파일에서 불러오기</small></span></button>
     <label class="studio-search">${icon('search')}<span class="sr-only">업체 또는 템플릿 검색</span><input id="template-search" type="search" placeholder="업체 또는 템플릿 검색" value="${esc(templateSearch)}"></label>
     <div class="template-items">${templates.map(t=>`<div data-title="${esc(t.vendor+' '+t.name)}" class="${templateEditing?.id===t.id?'current':''}">
       <button type="button" class="template-item-main" data-edit-template="${t.id}" aria-current="${templateEditing?.id===t.id}" title="${esc(t.vendor)} / ${esc(t.name)} 편집">
-        <span class="template-thumb ${t.layout.grid?'grid':'free'}" aria-hidden="true">${icon(t.layout.grid?'grid':'free')}</span>
-        <span class="template-item-text"><b>${esc(t.vendor)}</b><span>${esc(t.name)}</span><small>${t.layout.width} × ${t.layout.height} mm · ${t.layout.font_size}pt</small></span>
+        <span class="template-item-text">
+          <span class="template-vendor">${esc(t.vendor)}</span>
+          <strong class="template-name">${esc(t.name)}</strong>
+        </span>
       </button>
+      <small class="template-size">${t.layout.width} × ${t.layout.height} mm / ${t.layout.font_size}pt</small>
       <button type="button" class="icon-btn" data-copy-template="${t.id}" aria-label="${esc(t.vendor)} / ${esc(t.name)} 복제" title="복제">${icon('copy')}</button>
-    </div>`).join('')}<p id="no-template" class="template-empty">${templates.length?'검색 결과가 없습니다.':'아직 저장된 템플릿이 없습니다. 오른쪽 위에서 업체명과 이름을 입력하고 저장하세요.'}</p></div>
+      <button type="button" class="row-link" data-share-template="${t.id}">공유</button>
+      <button type="button" class="icon-btn" data-delete-template="${t.id}" aria-label="${esc(t.vendor)} / ${esc(t.name)} 삭제" title="삭제">${icon('trash')}</button>
+    </div>`).join('')}<p id="no-template" class="template-empty">${templates.length?'검색 결과가 없습니다.':'아직 저장된 템플릿이 없습니다. 상단에 업체명과 템플릿 이름을 입력해 저장하세요.'}</p></div>
+    </div>
   </section>`;
 }
-function usedFields(){
-  const slots=templateMode==='grid'?templateDraft.grid.cells:templateDraft.elements,counts={};
-  for(const slot of slots)counts[slot.key]=(counts[slot.key]||0)+1;
-  return counts;
-}
 function studioPalette(){
-  const grid=templateMode==='grid',counts=usedFields();
-  const missing=Object.keys(templateFieldNames).filter(k=>k!=='static'&&k!=='kc'&&!counts[k]);
-  const entries=[...Object.entries(templateFieldNames),...(grid?[['empty','빈 셀']]:[])];
+  const grid=templateMode==='grid';
+  const used=new Set((grid?templateDraft.grid.cells:templateDraft.elements).map(slot=>slot.key));
+  const missing=Object.keys(templateFieldNames).filter(k=>k!=='static'&&k!=='kc'&&k!=='label_copy'&&!used.has(k));
+  const entries=[...Object.entries(templateFieldNames),...(grid?[['empty','셀 비우기']]:[])];
   return `<section class="studio-section">
-    <div class="studio-section-head"><h3>항목</h3></div>
-    <p class="studio-hint">${grid?'셀을 선택한 뒤 누르거나, 원하는 셀로 끌어 놓으세요.':'누르면 빈 자리에, 끌면 놓은 위치에 블록이 추가됩니다.'}</p>
-    <div class="field-palette">${entries.map(([key,name])=>`<button type="button" class="field-chip ${counts[key]&&key!=='empty'?'used':''} ${key==='empty'?'empty':''}" data-palette="${key}" draggable="true" ${!grid&&templateDraft.elements.length>=20?'disabled':''} title="${grid?`선택한 셀을 ${name}${key==='empty'?'로 비우기':'(으)로 지정'}`:`${name} 블록 추가`}"><span>${name}</span>${counts[key]&&key!=='empty'?`<small aria-label="${counts[key]}곳에 사용 중">${counts[key]}</small>`:''}</button>`).join('')}</div>
+    <div class="studio-section-head"><h3 class="with-icon i-table">항목</h3></div>
+    <p class="studio-hint">${grid?'셀을 선택하고 항목을 누르거나 셀로 끌어 놓으세요.':'항목을 눌러 추가하거나 원하는 위치로 끌어 놓으세요.'}</p>
+    <div class="field-palette">${entries.map(([key,name])=>`<button type="button" class="field-chip ${used.has(key)&&key!=='empty'?'used':''} ${key==='empty'?'empty':''}" data-palette="${key}" draggable="true" ${!grid&&templateDraft.elements.length>=20?'disabled':''} title="${grid?(key==='empty'?'선택한 셀 비우기':`선택한 셀을 ${name}(으)로 지정`):`${name} 블록 추가`}"><span>${name}</span>${key==='empty'?icon('eraser'):used.has(key)?`<span class="sr-only">배치됨</span>${icon('check')}`:''}</button>`).join('')}</div>
     ${missing.length?`<p class="palette-missing">${icon('warn')}<span>라벨에 없는 항목: ${missing.map(k=>templateFieldNames[k]).join(', ')}</span></p>`:`<p class="palette-complete">${icon('check')}<span>모든 상품 항목이 들어 있습니다.</span></p>`}
-    ${counts.kc?'':'<p class="studio-hint">KC 대상 상품에 쓰려면 KC 번호 항목이 필요합니다.</p>'}
+    ${used.has("kc")?'':'<p class="studio-hint">KC 대상 상품에 쓰려면 KC 번호 항목이 필요합니다.</p>'}
   </section>`;
 }
 function studioLayers(){
@@ -185,12 +192,12 @@ function studioToolbar(){
     :`<div class="free-toolbar" role="toolbar" aria-label="블록 편집">${tool('id="add-element"','addBlock','문구 추가','고정 문구 블록 추가',n>=20)}${tool('id="stack-elements"','stack','세로 정렬','블록을 위에서부터 빈틈없이 정렬')}${previousBlocks?tool('id="undo-arrange"','undo','정렬 되돌리기'):''}<span class="tool-sep" aria-hidden="true"></span>${tool(`data-remove-element="${freeSelection??-1}"`,'trash','삭제','선택한 블록 삭제',freeSelection===null||n<=1)}</div>`;
   return `<div class="studio-toolbar">${tools}
     <div class="view-tools" role="group" aria-label="보기">
-      <button type="button" class="tool ${studioFieldNames?'active':''}" id="toggle-field-names" aria-pressed="${studioFieldNames}" title="예시 값 대신 항목 이름 표시">${icon('braces')}<span>항목 이름</span></button>
+      <button type="button" class="tool ${studioFieldNames?'active':''}" id="toggle-field-names" aria-pressed="${studioFieldNames}" aria-label="항목 이름 표시" title="예시 값 대신 항목 이름 표시">${icon('braces')}<span>항목 이름</span></button>
       <span class="tool-sep" aria-hidden="true"></span>
       <button type="button" class="icon-btn" data-zoom="out" aria-label="축소" title="축소 (Ctrl+휠)">${icon('minus')}</button>
       <output id="zoom-value" aria-live="polite">${Math.round(studioMmPx/MM_PX*100)}%</output>
       <button type="button" class="icon-btn" data-zoom="in" aria-label="확대" title="확대 (Ctrl+휠)">${icon('plus')}</button>
-      <button type="button" class="tool ${studioZoom==='fit'?'active':''}" data-zoom="fit" aria-pressed="${studioZoom==='fit'}" title="화면에 맞춤">${icon('fit')}<span>맞춤</span></button>
+      <button type="button" class="tool ${studioZoom==='fit'?'active':''}" data-zoom="fit" aria-pressed="${studioZoom==='fit'}" aria-label="화면에 맞춤" title="화면에 맞춤">${icon('fit')}<span>맞춤</span></button>
     </div>
   </div>`;
 }
@@ -201,12 +208,10 @@ function rulerTicks(length){
 }
 function studioArtboard(){
   const d=templateDraft,w=num(d.width,90),h=num(d.height,52),grid=templateMode==='grid';
-  const sizes=(axis,title)=>d.grid[axis].map((size,i)=>`<label class="grid-axis-item" title="${title} ${i+1}: ${size.toFixed(1)}mm"><span class="sr-only">${title} ${i+1} 크기 mm</span><input type="number" min="4" step="0.1" value="${size.toFixed(1)}" data-grid-axis="${axis}" data-grid-axis-index="${i}" aria-label="${title} ${i+1} 크기 mm"></label>`).join('');
-  return `<div class="artboard ${grid?'with-bands':''}" id="artboard" style="--w:${w};--h:${h};--pt:${num(d.font_size,9)};--mm:${studioMmPx}">
+  return `<div class="artboard" id="artboard" style="--w:${w};--h:${h};--pt:${num(d.font_size,9)};--mm:${studioMmPx}">
     <div class="ruler-corner" aria-hidden="true">mm</div>
     <div class="ruler ruler-x" aria-hidden="true">${rulerTicks(w)}</div>
     <div class="ruler ruler-y" aria-hidden="true">${rulerTicks(h)}</div>
-    ${grid?`<div class="grid-col-ruler" style="grid-template-columns:${d.grid.cols.map(n=>'minmax(0,'+n+'fr)').join(' ')}">${sizes('cols','열')}</div><div class="grid-row-ruler" style="grid-template-rows:${d.grid.rows.map(n=>'minmax(0,'+n+'fr)').join(' ')}">${sizes('rows','행')}</div>`:''}
     <div class="label-stage">${grid?gridCanvas():freeCanvas()}</div>
   </div>`;
 }
@@ -216,7 +221,7 @@ function gridCellHtml(c,i){
 }
 function gridCanvas(){
   const grid=templateDraft.grid;
-  return `<div class="grid-preview" style="grid-template-columns:${grid.cols.map(n=>n+'fr').join(' ')};grid-template-rows:${grid.rows.map(n=>n+'fr').join(' ')}">${grid.cells.map(gridCellHtml).join('')}${gridBoundaryHandles(grid)}</div>`;
+  return `<div class="grid-preview" style="grid-template-columns:${grid.cols.map(n=>'minmax(0,'+n+'fr)').join(' ')};grid-template-rows:${grid.rows.map(n=>'minmax(0,'+n+'fr)').join(' ')}">${grid.cells.map(gridCellHtml).join('')}${gridBoundaryHandles(grid)}</div>`;
 }
 function freeCanvas(){
   const w=num(templateDraft.width,90),h=num(templateDraft.height,52),conflicts=freeConflicts();
@@ -225,50 +230,51 @@ function freeCanvas(){
     return `<button type="button" class="template-element ${selected?'selected':''} ${conflicts.has(i)?'conflict':''} ${previewIssue('element',i)?'overflow':''}" data-drag-element="${i}" aria-pressed="${selected}" aria-label="${esc(fieldName(item.key))} 블록, 왼쪽 ${esc(item.x)} 위 ${esc(item.y)} mm" title="끌어서 이동, 방향키로 1mm씩 이동" style="left:${Number(item.x)/w*100}%;top:${Number(item.y)/h*100}%;width:${Number(item.width)/w*100}%;height:${Number(item.height)/h*100}%;text-align:${esc(item.align)}"><span class="el-text">${esc(item.label+slotSampleValue(item))}</span>${selected?'<span class="resize-handle e" data-resize="e" aria-hidden="true"></span><span class="resize-handle s" data-resize="s" aria-hidden="true"></span><span class="resize-handle se" data-resize="se" aria-hidden="true"></span>':''}</button>`;
   }).join('')}<span class="snap-guide x" hidden></span><span class="snap-guide y" hidden></span></div>`;
 }
-function selectionSummary(){
-  if(templateMode==='grid'){
-    if(gridSelection.length>1)return `${gridSelection.length}개 셀 선택`;
-    const c=templateDraft.grid.cells[gridSelection[0]];
-    return c?`${c.row+1}행 ${c.col+1}열 · ${fieldName(c.key)}`:'선택 없음';
-  }
-  const el=templateDraft.elements[freeSelection];
-  return el?`${fieldName(el.key)} · ${round1(Number(el.x))}, ${round1(Number(el.y))} mm`:'선택 없음';
+const dismissedTips=new Set();
+function dismissStudioTip(){
+  if(!document.querySelector('.studio-tip'))return;
+  dismissedTips.add(templateMode);
+  document.querySelector('.studio-tip')?.remove();
+  try{localStorage.setItem('studio-tip-'+templateMode,'seen');}catch{}
 }
-function studioStatus(){
-  const w=num(templateDraft.width,90),h=num(templateDraft.height,52),{columns,lines}=sheetCapacity(w,h);
-  return `<span><b>${w.toFixed(1)} × ${h.toFixed(1)}</b> mm</span><span>기본 ${esc(templateDraft.font_size)}pt</span><span>A4 한 장 ${columns*lines}장</span><span id="studio-selection">${esc(selectionSummary())}</span>
-    <span class="shortcut-hint">${templateMode==='grid'?'Shift 범위 선택 · Ctrl 추가 선택 · 방향키 셀 이동 · Delete 비우기':'방향키 1mm · Shift+방향키 0.1mm · Delete 삭제'} · Ctrl+Z 실행 취소</span>`;
+function studioTip(){
+  if(dismissedTips.has(templateMode))return '';
+  try{if(localStorage.getItem('studio-tip-'+templateMode))return '';}catch{}
+  const tip=templateMode==='grid'
+    ?'<span><kbd>Shift</kbd>를 누른 채 다른 셀을 클릭하면 범위가 선택됩니다.</span>'
+    :'<span>블록을 선택하고 <kbd>방향키</kbd>로 1mm씩 옮겨 보세요.</span>';
+  return `<div class="studio-tip">${tip}<button type="button" id="dismiss-tip">닫기</button></div>`;
 }
 function studioPreviewDock(){
-  const sample=rows.length?rows.map((r,i)=>`<option value="${i}" ${studioPreview.sample===i?'selected':''}>${esc(r.name||r.sku||'상품 '+(i+1))}</option>`).join(''):'<option value="0">샘플 데이터</option>';
-  return `<section class="studio-preview" aria-label="PDF 미리보기">
+  const sample=rows.length?rows.map((r,i)=>`<option value="${i}" ${studioPreview.sample===i?'selected':''}>${esc(r.name||r.sku||'상품 '+(i+1))}</option>`).join(''):'<option value="0">항목 이름</option>';
+  return `<details class="studio-preview" aria-label="PDF 미리보기" ${studioPreview.open?'open':''}>
+    <summary>PDF 미리보기 <span class="preview-state" id="preview-state" role="status">${previewStateText()}</span></summary>
     <div class="preview-head">
-      <h3>PDF 미리보기</h3>
-      <span class="preview-state" id="preview-state" role="status">${previewStateText()}</span>
       <div class="segmented small" role="radiogroup" aria-label="미리보기 범위">
         <label><input type="radio" name="preview_view" value="label" ${studioPreview.view==='label'?'checked':''}>라벨 1장</label>
         <label><input type="radio" name="preview_view" value="sheet" ${studioPreview.view==='sheet'?'checked':''}>A4 배치</label>
       </div>
-      <label class="preview-sample"><span>예시 상품</span><select id="preview-sample">${sample}</select></label>
       <button type="button" class="icon-btn" id="preview-refresh" aria-label="미리보기 새로 고침" title="새로 고침">${icon('refresh')}</button>
-      <button type="button" class="icon-btn" id="preview-open" aria-label="PDF 새 창에서 열기" title="PDF 새 창에서 열기">${icon('external')}</button>
+      <button type="button" class="icon-btn" id="preview-open" ${openingPreviewPdf?'disabled':''} aria-label="PDF 새 창에서 열기" title="PDF 새 창에서 열기">${icon('external')}</button>
     </div>
+    <label class="preview-sample"><span>미리보기 상품</span><select id="preview-sample">${sample}</select></label>
     <div class="preview-body" id="preview-body">${previewBody()}</div>
-  </section>`;
+  </details>`;
 }
 function previewStateText(){
   if(studioPreview.loading)return '갱신 중';
   if(studioPreview.error)return '확인 필요';
-  return studioPreview.image?'최신 구성 반영':'';
+  if(studioPreview.warnings.length)return `확인할 항목 ${studioPreview.warnings.length}건`;
+  return studioPreview.image?'글자 넘침 없음':'';
 }
 function previewBody(){
   const p=studioPreview;
   const sheet=p.image?`<img src="${p.image}" alt="${p.view==='label'?'라벨 한 장':'A4 한 장'} PDF 렌더링">`:`<div class="preview-placeholder">${p.loading?'PDF를 그리고 있습니다.':'구성을 바꾸면 실제 PDF로 다시 그립니다.'}</div>`;
   const notes=p.error?`<p class="preview-error">${icon('warn')}<span>${esc(p.error)}</span></p>`
     :p.warnings.length?`<ul class="preview-warnings">${p.warnings.map(w=>`<li>${w.index!==null&&w.kind!=='layout'?`<button type="button" class="row-link" data-preview-target="${w.kind}:${w.index}">${icon('warn')}<span>${esc(w.message)}</span></button>`:`<span class="preview-issue">${icon('warn')}<span>${esc(w.message)}</span></span>`}</li>`).join('')}</ul>`
-    :p.image?`<p class="preview-ok">${icon('check')}<span>글자 넘침 없음</span></p>`:'';
+    :'';
   return `<div class="preview-sheet ${p.view} ${p.loading?'loading':''} ${p.error&&p.image?'stale':''}">${sheet}</div>
-    <div class="preview-notes">${notes}${p.columns?`<p class="preview-meta">A4 한 장에 ${p.columns} × ${p.lines} = <b>${p.columns*p.lines}장</b></p>`:''}<p class="preview-meta">인쇄 PDF와 같은 방식으로 그린 결과입니다. 저장 전 구성도 반영되며, 넘친 칸은 빨간색으로 표시합니다.</p></div>`;
+    ${notes?`<div class="preview-notes">${notes}</div>`:''}`;
 }
 function numField(id,name,title,unit,value,min,max){
   return `<label class="num-field" for="${id}"><span>${title}</span><input id="${id}" name="${name}" type="number" min="${min}" max="${max}" step="0.1" required value="${esc(value)}"><em>${unit}</em></label>`;
@@ -276,21 +282,33 @@ function numField(id,name,title,unit,value,min,max){
 function alignControl(attr,value,group,disabled=false){
   return `<div class="segmented icons" role="radiogroup" aria-label="정렬">${[['left','alignLeft','왼쪽'],['center','alignCenter','가운데'],['right','alignRight','오른쪽']].map(([v,ic,title])=>`<label title="${title} 정렬"><input type="radio" name="${group}" value="${v}" ${attr} ${value===v?'checked':''} ${disabled?'disabled':''}>${icon(ic)}<span class="sr-only">${title}</span></label>`).join('')}</div>`;
 }
-function cellBox(c){
-  const g=templateDraft.grid,sum=(list,a,b)=>list.slice(a,b).reduce((s,n)=>s+n,0);
-  return {x:sum(g.cols,0,c.col),y:sum(g.rows,0,c.row),w:sum(g.cols,c.col,c.col+c.col_span),h:sum(g.rows,c.row,c.row+c.row_span)};
+function gridDimensions(grid,cell){
+  function dimensions(axis,start,span){
+    const sizes=grid[axis],title=axis==='cols'?'열 너비':'행 높이';
+    return sizes.slice(start,start+span).map((size,n)=>{
+      const i=start+n;
+      return `<label class="num-field"><span>${span>1?i+1:''}${title}</span><input type="number" min="${GRID_MIN_MM}" step="0.1" value="${size.toFixed(1)}" data-grid-axis="${axis}" data-grid-axis-index="${i}" ${sizes.length===1?'disabled':''}><em>mm</em></label>`;
+    }).join('');
+  }
+  return `<div class="inspector-grid two">${dimensions('cols',cell.col,cell.col_span)}${dimensions('rows',cell.row,cell.row_span)}</div>`;
 }
+let studioClipboard=null;
 function studioInspector(){
   const d=templateDraft,w=num(d.width,90),h=num(d.height,52),{columns,lines}=sheetCapacity(w,h),grid=templateMode==='grid';
-  const size=`<section class="inspector-section"><h3>라벨 규격</h3>
-    <div class="inspector-grid three">${numField('tpl-width','width','가로','mm',grid?w.toFixed(1):d.width,40,190)}${numField('tpl-height','height','세로','mm',grid?h.toFixed(1):d.height,25,130)}${numField('tpl-font_size','font_size','기본 글자','pt',d.font_size,1,18)}</div>
-    <p class="inspector-note">A4 한 장에 ${columns} × ${lines} = ${columns*lines}장 배치됩니다.${grid?' 크기를 바꾸면 행과 열이 비율대로 조정됩니다.':''}</p></section>`;
-  return size+`<section class="inspector-section" id="inspector-selection">${grid?gridInspector():freeInspector()}</section>
-    <details class="inspector-section shortcuts"><summary>단축키</summary><dl>
-      <dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>실행 취소 / 다시 실행</dd><dt>Ctrl+S</dt><dd>템플릿 저장</dd><dt>Ctrl+휠</dt><dd>캔버스 확대·축소</dd>
-      ${grid?'<dt>Shift+클릭</dt><dd>범위 선택</dd><dt>Ctrl+클릭</dt><dd>셀 추가 선택</dd><dt>방향키</dt><dd>옆 셀로 이동, 경계선에서는 0.1mm 조절</dd><dt>Delete</dt><dd>선택 셀 비우기</dd>'
-        :'<dt>방향키</dt><dd>1mm 이동</dd><dt>Shift+방향키</dt><dd>0.1mm 이동</dd><dt>Delete</dt><dd>블록 삭제</dd><dt>Esc</dt><dd>선택 해제</dd>'}
-    </dl></details>`;
+  const size=`<section class="inspector-section"><h3 class="with-icon i-dimensions">라벨 규격</h3>
+    <div class="inspector-grid three">${numField('tpl-width','width','가로','mm',grid?w.toFixed(1):d.width,0.1,190)}${numField('tpl-height','height','세로','mm',grid?h.toFixed(1):d.height,0.1,130)}${numField('tpl-font_size','font_size','전체 글자','pt',d.font_size,1,18)}</div>
+    <p id="sheet-capacity" class="inspector-note">A4 한 장에 ${columns*lines}장</p></section>`;
+  const canCopy=grid?gridSelection.length===1:freeSelection!==null;
+  const canClear=grid&&d.grid.cells.some((cell,i)=>gridSelection.includes(i)&&cell.key!=='empty');
+  const canPaste=studioClipboard?.mode===templateMode;
+  return size+`<section class="inspector-section" id="inspector-selection">
+    ${grid?gridInspector():freeInspector()}
+    <div class="ins-actions inspector-edit-actions">
+      ${grid?`<button type="button" class="btn" data-clear-cells ${canClear?'':'disabled'}>${icon('eraser')}비우기</button>`:''}
+      <button type="button" class="btn" id="copy-item" aria-keyshortcuts="Control+c Meta+c" title="복사 (Ctrl+C)" ${canCopy?'':'disabled'}>${icon('copy')}복사</button>
+      <button type="button" class="btn" id="paste-item" aria-keyshortcuts="Control+v Meta+v" title="붙여넣기 (Ctrl+V)" ${canPaste?'':'disabled'}>붙여넣기</button>
+    </div>
+  </section>`;
 }
 function gridInspector(){
   const grid=templateDraft.grid,font=templateDraft.font_size;
@@ -299,47 +317,56 @@ function gridInspector(){
     return `<div class="inspector-title"><h3>${cells.length}개 셀 선택</h3></div>
       <button type="button" class="btn wide-btn" data-grid-merge>${icon('merge')}선택 셀 병합</button>
       <div class="ins-row"><span>정렬</span>${alignControl('data-grid-multi="align"',same('align'),'multi-align')}</div>
-      <label class="num-field" for="multi-font"><span>글자 크기</span><input id="multi-font" type="number" min="1" max="18" step="0.1" data-grid-multi="font_size" placeholder="기본 ${esc(font)}pt" value="${same('font_size')??''}"><em>pt</em></label>
-      <button type="button" class="btn wide-btn" data-clear-cells>${icon('eraser')}선택 셀 비우기</button>
+      <label class="num-field" for="multi-font"><span>글자 크기</span><input id="multi-font" type="number" min="1" max="18" step="0.1" data-grid-multi="font_size" placeholder="기본 ${esc(font)}" value="${same('font_size')??''}"><em>pt</em></label>
       <p class="inspector-note">빈 셀은 바꾸지 않습니다. 병합하려면 빈틈없는 사각형으로 선택하세요.</p>`;
   }
   const cell=grid.cells[gridSelection[0]];
-  if(!cell)return '<div class="inspector-title"><h3>셀 설정</h3></div><p class="inspector-note">캔버스에서 셀을 선택하세요.</p>';
-  const box=cellBox(cell),empty=cell.key==='empty';
-  return `<div class="inspector-title"><h3>${cell.row+1}행 ${cell.col+1}열</h3><span>${cell.row_span}행 × ${cell.col_span}열</span></div>
-    <dl class="geometry"><div><dt>X</dt><dd>${box.x.toFixed(1)}</dd></div><div><dt>Y</dt><dd>${box.y.toFixed(1)}</dd></div><div><dt>W</dt><dd>${box.w.toFixed(1)}</dd></div><div><dt>H</dt><dd>${box.h.toFixed(1)}</dd></div></dl>
-    <label class="ins-field">표시 항목<select data-grid-field="key"><option value="empty" ${empty?'selected':''}>빈 셀</option>${Object.entries(templateFieldNames).map(([key,name])=>`<option value="${key}" ${cell.key===key?'selected':''}>${name}</option>`).join('')}</select></label>
+  if(!cell)return '<div class="inspector-title"><h3 class="with-icon i-adjustments-horizontal">셀 설정</h3></div><p class="inspector-note">캔버스에서 셀을 선택하세요.</p>';
+  const empty=cell.key==='empty';
+  const merged=cell.row_span>1||cell.col_span>1;
+  return `<div class="inspector-title"><h3 class="with-icon i-adjustments-horizontal">셀 속성</h3><span>${cell.row+1}행 ${cell.col+1}열${merged?' 병합됨':''}</span></div>
+    ${gridDimensions(grid,cell)}
+    <div class="inspector-content"><label class="ins-field">표시 항목<select data-grid-field="key"><option value="empty" ${empty?'selected':''}>빈 셀</option>${Object.entries(templateFieldNames).map(([key,name])=>`<option value="${key}" ${cell.key===key?'selected':''}>${name}</option>`).join('')}</select></label>
     <label class="ins-field">앞 문구<input data-grid-field="label" value="${esc(cell.label)}" maxlength="80" placeholder="예: 원산지: " ${empty?'disabled':''}></label>
-    <label class="ins-field">고정 문구<input data-grid-field="text" value="${esc(cell.text)}" maxlength="200" ${cell.key==='static'?'':'disabled'}></label>
+    ${cell.key==='static'?`<label class="ins-field">고정 문구<input data-grid-field="text" value="${esc(cell.text)}" maxlength="200"></label>`:''}
     <div class="ins-row"><span>정렬</span>${alignControl('data-grid-field="align"',cell.align,'cell-align',empty)}</div>
-    <label class="num-field" for="cell-font"><span>글자 크기</span><input id="cell-font" type="number" min="1" max="18" step="0.1" placeholder="기본 ${esc(templateDraft.font_size)}pt" value="${cell.font_size??''}" data-grid-field="font_size" ${empty?'disabled':''}><em>pt</em></label>
-    <div class="ins-actions">${cell.row_span>1||cell.col_span>1?`<button type="button" class="btn" data-grid-split>${icon('split')}병합 해제</button>`:''}${empty?'':`<button type="button" class="btn" data-clear-cells>${icon('eraser')}비우기</button>`}</div>`;
+    <label class="num-field" for="cell-font"><span>글자 크기</span><input id="cell-font" type="number" min="1" max="18" step="0.1" placeholder="기본 ${esc(templateDraft.font_size)}" value="${cell.font_size??''}" data-grid-field="font_size" ${empty?'disabled':''}><em>pt</em></label>
+    </div>
+    ${merged?`<div class="ins-actions"><button type="button" class="btn" data-grid-split>${icon('split')}병합 해제</button></div>`:''}`;
 }
 function freeInspector(){
   const i=freeSelection,el=templateDraft.elements[i];
-  if(!el)return `<div class="inspector-title"><h3>블록 설정</h3></div><p class="inspector-note">캔버스나 블록 순서에서 블록을 선택하세요. 블록 ${templateDraft.elements.length}개가 있습니다.</p>`;
+  if(!el)return `<div class="inspector-title"><h3 class="with-icon i-adjustments-horizontal">블록 설정</h3></div><p class="inspector-note">캔버스나 블록 순서에서 블록을 선택하세요. 블록 ${templateDraft.elements.length}개가 있습니다.</p>`;
   const conflict=freeConflicts().has(i);
-  return `<div class="inspector-title"><h3>${esc(fieldName(el.key))} 블록</h3><span>${i+1} / ${templateDraft.elements.length}</span></div>
+  return `<div class="inspector-title"><h3 class="with-icon i-adjustments-horizontal">블록 속성</h3></div>
     <p class="ins-warning" id="free-conflict" ${conflict?'':'hidden'}>${icon('warn')}<span>다른 블록과 겹치거나 라벨 밖에 있어 저장할 수 없습니다.</span></p>
-    <div class="inspector-grid two">${[['x','X'],['y','Y'],['width','W'],['height','H']].map(([key,title])=>`<label class="num-field" for="el-${key}"><span>${title}</span><input id="el-${key}" type="number" min="${key==='width'||key==='height'?'0.1':'0'}" max="190" step="0.1" required data-element="${key}" data-element-index="${i}" value="${esc(el[key])}"><em>mm</em></label>`).join('')}</div>
+    <div class="inspector-grid two">${[['x','왼쪽'],['y','위쪽'],['width','너비'],['height','높이']].map(([key,title])=>`<label class="num-field" for="el-${key}"><span>${title}</span><input id="el-${key}" type="number" min="${key==='width'||key==='height'?'0.1':'0'}" max="190" step="0.1" required data-element="${key}" data-element-index="${i}" value="${esc(el[key])}"><em>mm</em></label>`).join('')}</div>
     <label class="ins-field">표시 항목<select data-element="key" data-element-index="${i}">${Object.entries(templateFieldNames).map(([key,name])=>`<option value="${key}" ${el.key===key?'selected':''}>${name}</option>`).join('')}</select></label>
     <label class="ins-field">앞 문구<input data-element="label" data-element-index="${i}" value="${esc(el.label)}" maxlength="80" placeholder="예: 원산지: "></label>
     <label class="ins-field">고정 문구<input id="el-text" data-element="text" data-element-index="${i}" value="${esc(el.text)}" maxlength="200" ${el.key==='static'?'':'disabled'}></label>
     <div class="ins-row"><span>정렬</span>${alignControl(`data-element="align" data-element-index="${i}"`,el.align,'el-align')}</div>
-    <p class="inspector-note">자유 배치형은 라벨 기본 글자 크기(${esc(templateDraft.font_size)}pt)를 사용합니다.</p>
     <div class="ins-actions"><button type="button" class="btn danger" data-remove-element="${i}" ${templateDraft.elements.length<=1?'disabled':''}>${icon('trash')}블록 삭제</button></div>`;
 }
 
 /* ---------- partial updates ---------- */
 function studioScrollState(){
   const pb=document.querySelector('#studio-pasteboard');
-  return pb?{left:document.querySelector('.studio-left')?.scrollTop||0,right:document.querySelector('.studio-right')?.scrollTop||0,x:pb.scrollLeft,y:pb.scrollTop}:null;
+  return pb?{
+    left:document.querySelector('.studio-left').scrollTop,
+    list:document.querySelector('.template-items').scrollTop,
+    right:document.querySelector('.studio-right').scrollTop,
+    x:pb.scrollLeft,y:pb.scrollTop,pageY:window.scrollY
+  }:null;
 }
 function studioMounted(keep){
   if(importState.open)return;
+  const preview=document.querySelector('.studio-preview');
+  preview.addEventListener('toggle',()=>{studioPreview.open=preview.open;});
   applyZoom();
   if(keep){
+    document.querySelector('.template-items').scrollTop=keep.list;
     document.querySelector('.studio-left').scrollTop=keep.left;
+    if(window.scrollY!==keep.pageY)window.scrollTo({top:keep.pageY,behavior:'instant'});
     document.querySelector('.studio-right').scrollTop=keep.right;
     const pb=document.querySelector('#studio-pasteboard');pb.scrollLeft=keep.x;pb.scrollTop=keep.y;
   }
@@ -353,8 +380,9 @@ function studioMounted(keep){
 function fitMm(){
   const pb=document.querySelector('#studio-pasteboard');
   if(!pb||!pb.clientWidth)return studioMmPx;
-  const bands=templateMode==='grid',w=num(templateDraft.width,90),h=num(templateDraft.height,52);
-  const x=(pb.clientWidth-56-(bands?58:22))/w,y=(pb.clientHeight-56-(bands?50:22))/h;
+  const w=num(templateDraft.width,90),h=num(templateDraft.height,52);
+  const padding=parseFloat(getComputedStyle(pb).paddingLeft)*2;
+  const x=(pb.clientWidth-padding-22)/w,y=(pb.clientHeight-padding-22)/h;
   return Math.max(1.2,Math.min(24,x,y));
 }
 function applyZoom(){
@@ -384,12 +412,16 @@ function markDirty(){
   if(state){state.textContent=studioState();state.classList.add('dirty');}
 }
 // Redraw the canvas and side lists without touching the inspector, so typing keeps focus.
+function updateCapacity(){
+  const {columns,lines}=sheetCapacity(num(templateDraft.width,90),num(templateDraft.height,52));
+  document.querySelector('#sheet-capacity').textContent=`A4 한 장에 ${columns*lines}장`;
+}
 function studioSyncCanvas(){
   const pb=document.querySelector('#studio-pasteboard');
   if(!pb)return;
+  updateCapacity();
   const x=pb.scrollLeft,y=pb.scrollTop;
   pb.innerHTML=studioArtboard();applyZoom();pb.scrollLeft=x;pb.scrollTop=y;
-  document.querySelector('#studio-status').innerHTML=studioStatus();
   const palette=document.querySelector('#studio-palette'),layers=document.querySelector('#studio-layers');
   if(palette)palette.innerHTML=studioPalette();
   if(layers)layers.innerHTML=studioLayers();
@@ -406,23 +438,74 @@ function paintCell(i){
 }
 function paintGridSelection(){
   document.querySelectorAll('[data-grid-cell]').forEach(node=>{const selected=gridSelection.includes(Number(node.dataset.gridCell));node.classList.toggle('selected',selected);node.setAttribute('aria-pressed',String(selected));});
-  const label=document.querySelector('#studio-selection');
-  if(label)label.textContent=selectionSummary();
 }
 // Called while grid boundaries are dragged: update sizes in place.
+function fitGridBoundary(handle, event){
+  const {grid}=templateDraft;
+  const {gridBoundary:axis,boundaryIndex,segmentStart,segmentEnd,gridOuter}=handle.dataset;
+  const index=Number(boundaryIndex), vertical=axis==='cols';
+  const start=vertical?'col':'row', cross=vertical?'row':'col';
+  const preview=handle.closest('.grid-preview');
+  const candidates=grid.cells.map((cell,i)=>({cell,i})).filter(({cell})=>
+    cell[start]+cell[start+'_span']===index+1 &&
+    cell[cross]<Number(segmentEnd) && cell[cross]+cell[cross+'_span']>Number(segmentStart));
+  const target=candidates.find(({i})=>{
+    if(event.type==='keydown')return i===gridSelection[0];
+    const rect=preview.querySelector(`[data-grid-cell="${i}"]`).getBoundingClientRect();
+    return vertical?event.clientY>=rect.top&&event.clientY<rect.bottom:
+      event.clientX>=rect.left&&event.clientX<rect.right;
+  })||candidates[0];
+  if(!target||target.cell.key==='empty')return;
+  const button=preview.querySelector(`[data-grid-cell="${target.i}"]`);
+  const probe=button.querySelector('.cell-text').cloneNode(true);
+  Object.assign(probe.style,{
+    position:'absolute',visibility:'hidden',maxWidth:'none',padding:'var(--px)',
+    width:vertical?'max-content':button.clientWidth+'px'
+  });
+  button.append(probe);
+  const rect=probe.getBoundingClientRect();
+  probe.remove();
+  const sizes=grid[axis];
+  const before=sizes.slice(target.cell[start],index).reduce((a,b)=>a+b,0);
+  const needed=Math.ceil((vertical?rect.width:rect.height)/studioMmPx*10)/10-before;
+  const total=sizes.reduce((a,b)=>a+b,0);
+  const maximum=gridOuter?(vertical?190:130)-total+sizes[index]:sizes[index]+sizes[index+1]-GRID_MIN_MM;
+  const size=round1(Math.max(GRID_MIN_MM,Math.min(maximum,needed)));
+  if(size===sizes[index])return;
+  checkpoint();
+  templateDraft.grid=gridOuter?resizeGridOuter(grid,axis,total+size-sizes[index]):
+    resizeGridAxis(grid,axis,index,size);
+  gridSelection=[target.i];
+  templateDirty=true;
+  paintGridSizes();
+  message=needed>maximum?'인접 칸과 라벨 크기 제한 안에서 최대한 맞췄습니다.':'';
+  render();
+  document.querySelector(`[data-grid-cell="${target.i}"]`)?.focus({preventScroll:true});
+}
+
+document.addEventListener('dblclick',event=>{
+  const handle=event.target.closest('.studio [data-grid-boundary]');
+  if(handle&&!busy)fitGridBoundary(handle,event);
+});
+document.addEventListener('keydown',event=>{
+  const handle=event.target.closest('.studio [data-grid-boundary]');
+  if(handle&&event.key==='Enter'&&!busy){
+    event.preventDefault();
+    fitGridBoundary(handle,event);
+  }
+});
+
 function paintGridSizes(){
   const grid=templateDraft.grid,preview=document.querySelector('.studio .grid-preview'),board=document.querySelector('#artboard');
   if(!preview||!board)return;
   const sum=list=>list.reduce((a,b)=>a+b,0),width=round1(sum(grid.cols)),height=round1(sum(grid.rows));
-  templateDraft.width=width;templateDraft.height=height;
+  templateDraft.width=width;templateDraft.height=height;updateCapacity();
   const widthInput=document.querySelector('#tpl-width'),heightInput=document.querySelector('#tpl-height');
   if(widthInput)widthInput.value=width.toFixed(1);
   if(heightInput)heightInput.value=height.toFixed(1);
   board.style.setProperty('--w',width);board.style.setProperty('--h',height);
-  preview.style.gridTemplateColumns=grid.cols.map(n=>n+'fr').join(' ');
-  preview.style.gridTemplateRows=grid.rows.map(n=>n+'fr').join(' ');
-  document.querySelector('.grid-col-ruler').style.gridTemplateColumns=grid.cols.map(n=>'minmax(0,'+n+'fr)').join(' ');
-  document.querySelector('.grid-row-ruler').style.gridTemplateRows=grid.rows.map(n=>'minmax(0,'+n+'fr)').join(' ');
+  preview.style.gridTemplateColumns=grid.cols.map(n=>'minmax(0,'+n+'fr)').join(' ');
+  preview.style.gridTemplateRows=grid.rows.map(n=>'minmax(0,'+n+'fr)').join(' ');
   for(const axis of ['rows','cols']){
     grid[axis].forEach((n,i)=>{const input=document.querySelector(`[data-grid-axis="${axis}"][data-grid-axis-index="${i}"]`);if(input){input.value=n.toFixed(1);input.parentElement.title=(axis==='cols'?'열 ':'행 ')+(i+1)+': '+n.toFixed(1)+'mm';}});
     preview.querySelectorAll(`[data-grid-boundary="${axis}"]`).forEach(node=>{
@@ -432,8 +515,6 @@ function paintGridSizes(){
       node.style[axis==='cols'?'top':'left']=start+'%';node.style[axis==='cols'?'height':'width']=(end-start)+'%';
     });
   }
-  const status=document.querySelector('#studio-status');
-  if(status)status.querySelector('b').textContent=`${width.toFixed(1)} × ${height.toFixed(1)}`;
   schedulePreview();
 }
 // Snap guides while a free block is dragged.
@@ -448,8 +529,6 @@ function studioGuides(i){
   gx.hidden=hitX===undefined;gy.hidden=hitY===undefined;
   if(hitX!==undefined)gx.style.left=hitX/w*100+'%';
   if(hitY!==undefined)gy.style.top=hitY/h*100+'%';
-  const label=document.querySelector('#studio-selection');
-  if(label)label.textContent=`${fieldName(item.key)} · ${round1(x)}, ${round1(y)} mm`;
 }
 
 /* ---------- history ---------- */
@@ -485,7 +564,7 @@ function studioReset(){
 /* ---------- PDF preview ---------- */
 function previewRequest(format='png'){
   const r=studioSampleRow();
-  return {layout:draftLayout(),row:Object.fromEntries([...keys,'kc_required'].map(k=>[k,String(r[k]??'')])),view:studioPreview.view,format};
+  return {layout:draftLayout(),row:Object.fromEntries([...keys,'kc_required','label_copy'].map(k=>[k,String(r[k]??'')])),view:studioPreview.view,format};
 }
 function paintPreview(){
   const body=document.querySelector('#preview-body'),state=document.querySelector('#preview-state');
@@ -508,7 +587,7 @@ async function refreshPreview(force=false){
   const body=previewRequest(),key=JSON.stringify(body);
   if(!force&&key===studioPreview.key)return;
   const seq=++previewSeq,{width,height,font_size}=body.layout;
-  const problem=!(width>=40&&width<=190&&height>=25&&height<=130&&font_size>=1&&font_size<=18)?'가로 40~190mm, 세로 25~130mm, 글자 1~18pt 범위로 입력하세요.'
+  const problem=!(width>0&&width<=190&&height>0&&height<=130&&font_size>=1&&font_size<=18)?'가로와 세로는 0보다 커야 합니다. 최대 크기는 190 × 130mm이고 글자는 1~18pt입니다.'
     :templateMode==='free'&&freeConflicts().size?'겹치거나 라벨 밖에 있는 블록이 있어 그릴 수 없습니다. 빨간 블록의 위치나 크기를 고쳐 주세요.':'';
   if(problem){Object.assign(studioPreview,{key,error:problem,warnings:[],loading:false});paintPreview();return;}
   studioPreview.loading=true;studioPreview.key=key;paintPreview();
@@ -524,13 +603,38 @@ async function refreshPreview(force=false){
   }
 }
 async function openPreviewPdf(){
+  if(openingPreviewPdf)return;
+  openingPreviewPdf=true;
+  const button=document.querySelector('#preview-open');
+  button.disabled=true;
   const win=window.open('','_blank');
   try{
-    const blob=await (await api('/api/template-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(previewRequest('pdf'))})).blob();
-    const url=URL.createObjectURL(blob);
-    if(win)win.location.href=url;else download('template-preview.pdf',blob,'application/pdf');
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-  }catch(err){win?.close();studioPreview.error=cleanError(err.message);paintPreview();}
+    if(win){
+      win.opener=null;
+      win.document.title='라벨 PDF 미리보기';
+      win.document.body.textContent='PDF를 생성하고 있습니다.';
+    }
+    const response=await api('/api/template-preview',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(previewRequest('pdf'))
+    });
+    const blob=await response.blob();
+    if(blob.type!=='application/pdf'||!blob.size)throw Error('PDF 응답을 받지 못했습니다.');
+    if(win&&!win.closed){
+      const url=URL.createObjectURL(blob);
+      win.location.replace(url);
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }else{
+      download('template-preview.pdf',blob,'application/pdf');
+      await showNotice('새 창을 열 수 없어 PDF를 다운로드했습니다.');
+    }
+  }catch(err){
+    win?.close();
+    await showNotice(cleanError(err.message));
+  }finally{
+    openingPreviewPdf=false;
+    const current=document.querySelector('#preview-open');
+    if(current)current.disabled=busy;
+  }
 }
 
 /* ---------- editing helpers ---------- */
@@ -553,13 +657,18 @@ function studioInput(t){
   if(t.dataset.element!==undefined){
     const el=d.elements[Number(t.dataset.elementIndex)],key=t.dataset.element;
     if(!el)return;
-    if(key==='key'){applyFieldKey(el,t.value);const label=t.closest('#inspector-selection');if(label){label.querySelector('[data-element="label"]').value=el.label;const text=label.querySelector('#el-text');text.value=el.text;text.disabled=el.key!=='static';label.querySelector('h3').textContent=fieldName(el.key)+' 블록';}}
+    if(key==='key'){applyFieldKey(el,t.value);const label=t.closest('#inspector-selection');if(label){label.querySelector('[data-element="label"]').value=el.label;const text=label.querySelector('#el-text');text.value=el.text;text.disabled=el.key!=='static';}}
     else el[key]=t.value;
     markDirty();studioSyncCanvas();schedulePreview();return;
   }
   if(t.name==='vendor'||t.name==='name'){d[t.name]=t.value;markDirty();return;}
   if(['width','height','font_size'].includes(t.name)){
     if(templateMode==='grid'&&t.name!=='font_size')return;
+    if(templateMode==='grid'&&t.name==='font_size'&&t.validity.valid){
+      d.grid=resetCellFontSizes(d.grid);
+      const field=document.querySelector('#cell-font, #multi-font');
+      if(field){field.value='';field.placeholder='기본 '+t.value;}
+    }
     d[t.name]=t.value;markDirty();studioSyncCanvas();schedulePreview();
   }
 }
@@ -568,14 +677,14 @@ function selectElement(i,focus='canvas'){
   freeSelection=i;render();
   (focus==='canvas'?document.querySelector(`[data-drag-element="${i}"]`):document.querySelector(`[data-select-element="${i}"]`))?.focus({preventScroll:true});
 }
-function addFreeElement(key,at=null){
+function addFreeElement(key,at=null,copy=null){
   const d=templateDraft,w=num(d.width,90),h=num(d.height,52);
   if(d.elements.length>=20){message='블록은 20개까지 추가할 수 있습니다.';render();return;}
   const lineHeight=Math.ceil((num(d.font_size,9)*PT_MM*1.25+0.6)*2)/2;
   const base={key,label:fieldPrefixes[key]??'',text:key==='static'?'새 문구':'',align:'left',height:lineHeight};
   let placed=null;
-  for(const width of [w-8,Math.round((w-8)/2*10)/10,Math.min(20,w)]){
-    const item={...base,width:Math.max(1,round1(width)),x:at?Math.max(0,round1(at.x)):4,y:at?Math.max(0,round1(at.y)):Math.max(0,h-lineHeight-2)};
+  for(const width of copy?[copy.width]:[w-8,Math.round((w-8)/2*10)/10,Math.min(20,w)]){
+    const item=copy?{...copy,x:Number(copy.x),y:Number(copy.y)}:{...base,width:Math.max(1,round1(width)),x:at?Math.max(0,round1(at.x)):4,y:at?Math.max(0,round1(at.y)):Math.max(0,h-lineHeight-2)};
     const proposed=[...d.elements,item],position=snapBlock(proposed,proposed.length-1,item.x,item.y,w,h);
     if(position){placed={...item,...position};break;}
   }
@@ -600,6 +709,28 @@ function assignField(key,targets=gridSelection){
   templateDirty=true;message='';gridSelection=[...targets];render();
   document.querySelector(`[data-grid-cell="${targets[0]}"]`)?.focus({preventScroll:true});
 }
+function copyItem(){
+  let item;
+  if(templateMode==='grid'){
+    if(gridSelection.length!==1)return;
+    const {key,label,text,align,font_size}=templateDraft.grid.cells[gridSelection[0]];
+    item={key,label,text,align,font_size};
+  }else{
+    const block=templateDraft.elements[freeSelection];
+    if(!block)return;
+    item={...block};
+  }
+  studioClipboard={mode:templateMode,item};
+  document.querySelector('#paste-item').disabled=false;
+}
+function pasteItem(){
+  if(studioClipboard?.mode!==templateMode)return;
+  const {item}=studioClipboard;
+  if(templateMode==='free'){addFreeElement(item.key,null,item);return;}
+  for(const i of gridSelection)Object.assign(templateDraft.grid.cells[i],item);
+  templateDirty=true;message='';render();
+  document.querySelector(`[data-grid-cell="${gridSelection[0]}"]`)?.focus({preventScroll:true});
+}
 function neighbourCell(index,key){
   const grid=templateDraft.grid,c=grid.cells[index];
   if(!c)return -1;
@@ -612,6 +743,15 @@ function neighbourCell(index,key){
 document.addEventListener('click',e=>{
   if(!e.target.closest('.studio')||busy)return;
   const t=e.target;
+  if(t.closest('#library-toggle')){
+    libraryOpen=!libraryOpen;
+    document.querySelector('#library-content').hidden=!libraryOpen;
+    document.querySelector('#library-toggle').setAttribute('aria-expanded',libraryOpen);
+    return;
+  }
+  if(t.closest('#copy-item')){copyItem();return;}
+  if(t.closest('#paste-item')){pasteItem();return;}
+  if(t.closest('#dismiss-tip')){dismissStudioTip();return;}
   if(t.closest('#studio-undo')){studioUndo();return;}
   if(t.closest('#studio-redo')){studioRedo();return;}
   const zoom=t.closest('[data-zoom]');
@@ -639,9 +779,15 @@ document.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
   if(!document.querySelector('#template-form')||document.querySelector('#workspace-dialog').open)return;
   const t=e.target,typing=t.matches('input,select,textarea')&&!['radio','checkbox'].includes(t.type),mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
-  if(e.key==='Enter'&&typing&&t.closest('#template-form')&&t.tagName==='INPUT'&&!['tpl-vendor','tpl-name'].includes(t.id)){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));return;}
+  if(e.key==='Enter'&&typing&&t.closest('#template-form')&&t.tagName==='INPUT'&&!['tpl-vendor','tpl-name'].includes(t.id)){e.preventDefault();t.blur();return;}
   if(mod&&key==='s'){e.preventDefault();if(!busy)document.querySelector('#template-form').requestSubmit();return;}
   if(mod&&!typing&&(key==='z'||key==='y')){e.preventDefault();if(busy)return;if(key==='y'||e.shiftKey)studioRedo();else studioUndo();return;}
+  if(mod&&!typing&&!busy&&!e.shiftKey&&!e.altKey&&(key==='c'||key==='v')&&
+     (t===document.body||t.closest('.studio'))&&!t.isContentEditable&&!window.getSelection()?.toString()){
+    const button=document.querySelector(key==='c'?'#copy-item':'#paste-item');
+    if(button&&!button.disabled){e.preventDefault();button.click();}
+    return;
+  }
   if(typing||mod||e.altKey||busy||t.closest('[data-grid-boundary]'))return;
   const arrows=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
   if(templateMode==='grid'){
@@ -662,6 +808,7 @@ document.addEventListener('keydown',e=>{
   const step=e.shiftKey?0.1:1,dx={ArrowLeft:-step,ArrowRight:step}[e.key]||0,dy={ArrowUp:-step,ArrowDown:step}[e.key]||0;
   const box={x:round1(Number(el.x)+dx),y:round1(Number(el.y)+dy),width:Number(el.width),height:Number(el.height)};
   if(!fitsFree(freeSelection,box))return;
+  dismissStudioTip();
   el.x=box.x;el.y=box.y;templateDirty=true;selectElement(freeSelection);
 });
 document.addEventListener('wheel',e=>{
@@ -691,8 +838,6 @@ document.addEventListener('pointermove',e=>{
   if(!fitsFree(r.i,box))return;
   el.width=width;el.height=height;templateDirty=true;
   r.button.style.width=width/w*100+'%';r.button.style.height=height/h*100+'%';
-  const label=document.querySelector('#studio-selection');
-  if(label)label.textContent=`${fieldName(el.key)} · ${width.toFixed(1)} × ${height.toFixed(1)} mm`;
   for(const key of ['width','height']){const input=document.querySelector(`[data-element="${key}"][data-element-index="${r.i}"]`);if(input)input.value=el[key];}
 });
 document.addEventListener('pointerup',()=>{

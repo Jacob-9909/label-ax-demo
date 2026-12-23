@@ -5,6 +5,8 @@ column -> field mapping. The browser lets the user correct the mapping before im
 """
 import csv
 import io
+from itertools import islice
+from zipfile import ZipFile
 import re
 from datetime import date, datetime
 
@@ -28,7 +30,7 @@ ALIASES = {
     'age': ['age', '사용연령', '권장연령', '연령', '사용가능연령'],
     'kc': ['kc', 'kc번호', 'kc인증번호', '인증번호', 'kc인증', 'kc certificate'],
     'kc_required': ['kc_required', 'kc대상', 'kc인증대상', 'kc대상여부', '인증대상', '인증대상여부'],
-    'invoice_qty': ['invoice_qty', '인보이스수량', '발주수량', '주문수량', '입고수량', '수량', 'qty', 'quantity'],
+    'invoice_qty': ['invoice_qty', '인보이스수량', '발주수량', '주문수량', '입고수량'],
     'label_qty': ['label_qty', '라벨수량', '출력수량', '인쇄수량', '라벨매수'],
 }
 
@@ -42,6 +44,24 @@ def norm(text):
 
 
 NORMALIZED = {field: [norm(a) for a in aliases] for field, aliases in ALIASES.items()}
+SEMANTIC_HEADERS = {
+    'sku': {'관리코드', '관리번호', '내부코드', '자재번호', '자재코드', '모델식별자'},
+    'name': {'표시명', '표기명', '판매명', '자재명', '상품타이틀'},
+    'price_krw': {'소비자결제액', '정가', '원화금액', '판매금액'},
+    'origin': {'제조지역', '생산지역', '제조원국가'},
+    'label_qty': {'인쇄할매수', '출력매수', '인쇄매수'},
+    'invoice_qty': {'주문개수', '발주개수', '입고개수', 'orderqty', 'orderquantity', 'invoicequantity'},
+}
+VALUE_FORMATS = {
+    'sku': (r'(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9][A-Za-z0-9_-]{1,39}', '값이 숫자를 포함한 상품 코드 형식입니다.'),
+    'name': (r'(?=.*[가-힣A-Za-z])[^\r\n]{2,160}', '값이 상품 이름에 쓰이는 텍스트 형식입니다.'),
+    'price_krw': (r'(?:₩\s*)?\d[\d,]*(?:\.0+)?\s*원?', '값이 금액 형식입니다.'),
+    'origin': (r'(?:대한민국|한국|중국|일본|미국|베트남|태국|인도네시아|독일|프랑스|영국|대만|인도|Korea|China|Japan|USA|Vietnam|Thailand|Indonesia|Germany|France|UK|Taiwan|India|KR|CN|JP|US|VN|TH|ID|DE|FR|GB|TW|IN)', '값이 국가명 또는 국가 코드입니다.'),
+    'label_qty': (r'\d[\d,]*\s*(?:매|장)?', '값이 인쇄 매수 형식입니다.'),
+    'invoice_qty': (r'\d[\d,]*\s*(?:개|EA)?', '값이 발주 수량 형식입니다.'),
+}
+GENERIC_HEADERS = {'코드': 'sku', '식별값': 'sku', '명칭': 'name', '금액': 'price_krw', '국가': 'origin'}
+CONTEXT_HEADERS = {alias: field for field, aliases in SEMANTIC_HEADERS.items() for alias in aliases}
 
 
 def match_field(header):
@@ -72,16 +92,45 @@ def cell_text(value):
     return ' '.join(str(value).split())
 
 
-def suggest(headers):
-    """Assign each field to at most one column, strongest match first."""
-    candidates = sorted(((score, i, field) for i, h in enumerate(headers) for field, score in [match_field(h)] if field), reverse=True)
-    mapping, used = [None]*len(headers), set()
-    for score, i, field in candidates:
-        if field in used or mapping[i]:
+def suggest(headers, body):
+    matches = [match_field(h) for h in headers]
+    suggestions = [(None, None)] * len(headers)
+    for field in ALIASES:
+        exact = [i for i, match in enumerate(matches) if match == (field, 100)]
+        if exact:
+            if len(exact) == 1:
+                suggestions[exact[0]] = (field, '등록된 열 제목과 일치합니다.')
             continue
-        mapping[i] = field
-        used.add(field)
-    return mapping
+        candidates = []
+        for i, header in enumerate(headers):
+            matched, score = matches[i]
+            title = norm(header)
+            generic = GENERIC_HEADERS.get(title) == field
+            semantic = generic or CONTEXT_HEADERS.get(title) == field
+            if matched != field and not semantic:
+                continue
+            if semantic:
+                # Use a bounded sample and require a known neighboring name or SKU for ambiguous identifiers.
+                values = [row[i] for row in body[:30] if i < len(row) and row[i]]
+                pattern, reason = VALUE_FORMATS[field]
+                neighbor = 'name' if field == 'sku' else 'sku'
+                if (len(values) < 2 or not all(re.fullmatch(pattern, value, re.I) for value in values)
+                        or (field in ('sku', 'name') and not any(m == neighbor for m, _ in matches))):
+                    continue
+                if generic and field == 'sku' and (len(set(values)) != len(values) or
+                        not all(re.search(r'[A-Za-z]', value) for value in values)):
+                    continue
+                if generic and field == 'price_krw' and not all('₩' in value or value.endswith('원') for value in values):
+                    continue
+                candidates.append((40 if generic else 50, i, reason))
+            else:
+                candidates.append((score, i, '열 제목에 등록된 항목 이름이 포함되어 있습니다.'))
+        candidates.sort(reverse=True)
+        if candidates and (len(candidates) == 1 or candidates[0][0] > candidates[1][0]):
+            _, i, reason = candidates[0]
+            if suggestions[i][0] is None and matches[i][0] in (None, field):
+                suggestions[i] = (field, reason)
+    return suggestions
 
 
 def sheet_table(ws):
@@ -103,13 +152,14 @@ def sheet_table(ws):
 def find_header(rows):
     best = (0, None)
     for i, row in enumerate(rows[:HEADER_SCAN]):
-        found = {match_field(v)[0] for v in row if v} - {None}
+        found = {match_field(value)[0] or CONTEXT_HEADERS.get(norm(value)) for value in row if value} - {None}
+        found.update(field for field, _ in suggest(row, rows[i+1:i+31]) if field)
         if len(found) > best[0]:
             best = (len(found), i)
     return best
 
 
-def csv_rows(data):
+def csv_rows(data, limit=MAX_ROWS + HEADER_SCAN + 50):
     """CSV saved by Excel in Korea is often CP949; UTF-8 (with or without BOM) is tried first."""
     for encoding in ('utf-8-sig', 'cp949'):
         try:
@@ -124,10 +174,16 @@ def csv_rows(data):
     except csv.Error:
         dialect = csv.excel
     try:
-        rows = [[cell_text(v) for v in row[:MAX_COLS]] for row in csv.reader(io.StringIO(text), dialect)]
+        rows = [[cell_text(v) for v in row[:MAX_COLS]] for row in islice(csv.reader(io.StringIO(text), dialect), limit)]
     except csv.Error as exc:
         raise ExcelError(f'CSV 형식을 읽을 수 없습니다: {exc}') from exc
-    return rows[:MAX_ROWS + HEADER_SCAN + 50]
+    return rows
+
+
+def check_xlsx_size(data, max_bytes, description):
+    with ZipFile(io.BytesIO(data)) as archive:
+        if sum(entry.file_size for entry in archive.infolist()) > max_bytes:
+            raise ExcelError(f'{description}의 압축 해제 크기는 {max_bytes // (1024 * 1024)}MB 이하여야 합니다.')
 
 
 def read_workbook(data, name, sheet=None):
@@ -139,7 +195,10 @@ def read_workbook(data, name, sheet=None):
     if lower.endswith('.csv'):
         return table_result(name, 'CSV', ['CSV'], csv_rows(data))
     try:
+        check_xlsx_size(data, 50 * 1024 * 1024, '상품 마스터 엑셀')
         wb = load_workbook(io.BytesIO(data), data_only=True)
+    except ExcelError:
+        raise
     except Exception as exc:
         raise ExcelError('엑셀 파일을 열 수 없습니다. 암호가 없는 .xlsx 파일인지 확인하세요.') from exc
     try:
@@ -148,19 +207,19 @@ def read_workbook(data, name, sheet=None):
             raise ExcelError('보이는 시트가 없습니다.')
         if sheet is not None and sheet not in sheets:
             raise ExcelError('선택한 시트를 찾을 수 없습니다.')
-        scored = []
+        best_score = -1
         for title in ([sheet] if sheet else sheets):
             rows = sheet_table(wb[title])
             score, header = find_header(rows)
-            scored.append((score, -sheets.index(title), title, rows, header))
-        score, _, title, rows, header = max(scored)
+            if score > best_score:
+                best_score, best_title, best_rows, best_header = score, title, rows, header
     finally:
         wb.close()
-    return table_result(name, title, sheets, rows)
+    return table_result(name, best_title, sheets, best_rows, (best_score, best_header))
 
 
-def table_result(name, title, sheets, rows):
-    score, header = find_header(rows)
+def table_result(name, title, sheets, rows, header_result=None):
+    score, header = header_result if header_result is not None else find_header(rows)
     if score < 2:
         where = 'CSV 파일' if title == 'CSV' else f"'{title}' 시트"
         raise ExcelError(f"{where}에서 상품명, 품번 같은 열 제목을 찾지 못했습니다. 위쪽 {HEADER_SCAN}줄 안에 열 제목 줄이 있어야 합니다.")
@@ -170,8 +229,9 @@ def table_result(name, title, sheets, rows):
     body = [r for r in body if any(r)]
     skipped = max(0, len(body) - MAX_ROWS)
     body = body[:MAX_ROWS]
-    mapping = suggest(headers[:width])
-    columns = [{'index': i, 'letter': get_column_letter(i+1), 'header': headers[i], 'field': mapping[i],
+    mapping = suggest(headers[:width], body)
+    columns = [{'index': i, 'letter': get_column_letter(i+1), 'header': headers[i], 'field': mapping[i][0],
+                'reason': mapping[i][1],
                 'samples': [r[i] for r in body if r[i]][:3]} for i in range(width)]
     return {'file': name, 'sheet': title, 'sheets': sheets, 'header_row': header+1, 'columns': columns, 'rows': body, 'skipped': skipped}
 

@@ -1,4 +1,5 @@
-@font-face{font-family:DemoHangul;src:url('/DemoHangul.woff2') format('woff2');font-display:swap;unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3}
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>라벨 작업실 화면 예시</title><style>
 :root{font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",DemoHangul,sans-serif;color:#202c3d;background:#f5f7fa;font-size:14px}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}.topbar{height:68px;background:#fff;border-bottom:1px solid #e8edf3;display:flex;align-items:center;justify-content:space-between;padding:0 max(32px,calc((100vw - 1360px)/2))}.demo-tag{font-size:12px;font-weight:700;color:#58708e;background:#f1f5fa;padding:7px 10px;border-radius:5px}main{max-width:1360px;padding:0 32px;margin:auto}.intro{display:flex;justify-content:space-between;align-items:end;padding:45px 0 29px}.eyebrow{font-size:12px;letter-spacing:.14em;font-weight:800;color:#365d97;margin:0 0 10px}h1{font-size:32px;letter-spacing:-.05em;margin:0 0 10px}h2{font-size:19px;letter-spacing:-.035em;margin:0}h3{margin:0;font-size:15px}.intro-copy,.muted{color:#596b80;line-height:1.6;margin:0}.intro-side{font-size:12px;color:#596b80}.pulse{display:inline-block;width:7px;height:7px;background:#42bb86;border-radius:50%;margin-right:5px}.flow{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #e5ebf2;border-radius:10px;overflow:hidden;margin-bottom:22px}.flow-step{text-align:left;background:#fff;border:0;border-right:1px solid #edf0f4;padding:19px 22px;display:flex;gap:12px;align-items:center;color:#596b80}.flow-step:last-child{border:0}.flow-step.active{background:#eff5ff;color:#225ed8;box-shadow:inset 0 -3px #2866e8}.step-number{font-weight:800;font-size:13px;color:#596b80}.active .step-number{color:#2866e8}.flow-step b,.flow-step small{display:block}.flow-step b{font-size:13px}.flow-step small{font-size:12px;color:#596b80;margin-top:4px}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:20px;align-items:start}.main-panel{background:white;border:1px solid #e5ebf2;border-radius:10px}.main-panel{padding:27px;min-height:510px}.section-head{display:flex;justify-content:space-between;align-items:start;gap:15px;margin-bottom:23px}.section-head p{color:#596b80;font-size:12px;line-height:1.6;margin:7px 0 0}.section-kicker{font-size:12px;color:#2764df;font-weight:800;letter-spacing:.1em;margin-bottom:8px}.pill{white-space:nowrap;background:#eff5ff;color:#2864db;border-radius:20px;padding:7px 10px;font-size:12px;font-weight:700}.source-card{border:1px solid #dfe7f2;border-radius:9px;padding:22px;display:flex;gap:16px;align-items:center;background:#fbfcfe}.source-icon{width:45px;height:48px;border-radius:8px;background:#eaf1ff;color:#2864df;display:grid;place-items:center;font-weight:800;font-size:12px}.source-card p{margin:6px 0 0;color:#596b80;font-size:12px}.source-card .actions{margin-left:auto}.btn{border:1px solid #dce4ee;border-radius:6px;background:white;color:#41516a;padding:10px 14px;font-size:12px;font-weight:700}.btn:hover{border-color:#2864df;color:#2864df}.btn.primary{background:#2864e8;border-color:#2864e8;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{background:#f6f8fb;border-radius:7px;color:#596b80;padding:13px 15px;font-size:12px;line-height:1.6;margin:18px 0}.table-wrap{overflow:auto;border:1px solid #e9edf2;border-radius:7px}.table-title{display:flex;justify-content:space-between;align-items:center;margin:27px 0 12px}.table-title span{font-size:12px;color:#596b80}table{border-collapse:collapse;width:100%;font-size:12px;min-width:650px}th{text-align:left;background:#f8fafc;color:#596b80;font-size:12px;font-weight:600}th,td{padding:12px;border-bottom:1px solid #eef1f5;vertical-align:middle}tr:last-child td{border-bottom:0}.sku{font-weight:700;color:#466181;font-size:12px}.status{display:inline-block;border-radius:4px;padding:5px 7px;font-weight:700;font-size:12px;white-space:nowrap}.ok{color:#23845e;background:#e9f7f0}.warn{color:#ba7621;background:#fff5e4}.bad{color:#c34c4c;background:#fff0ef}.row-link{border:0;background:none;color:#2864df;font-size:12px;font-weight:700;padding:4px}.bottom-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:24px}.bottom-actions p{font-size:12px;color:#596b80;margin:0}footer{color:#596b80;font-weight:800;font-size:12px;letter-spacing:.05em;padding:30px 0}footer span{font-weight:400;margin-left:12px;letter-spacing:0}.edit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.field label{display:block;color:#596b80;font-size:12px;font-weight:700;margin-bottom:7px}.field input,.field select{width:100%;border:1px solid #dfe6ef;border-radius:6px;padding:10px;color:#27374c;background:white}.field input:focus,.field select:focus{outline:2px solid #c8dafa;border-color:#7da7f4}.field.wide{grid-column:span 2}.notice{color:#304d70;border-bottom:1px solid #dbe3ef;padding:0 0 12px;font-size:12px;line-height:1.6;margin-bottom:16px}.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.label{border:1px solid #cad2de;padding:15px;background:#fff;color:#111;min-width:0;overflow-wrap:anywhere}.label-name{font-size:15px;font-weight:800;margin-bottom:10px}.label p{font-size:12px;line-height:1.5;margin:3px 0}.label .price{font-size:15px;font-weight:800;margin-top:8px}.label-meta{display:flex;justify-content:space-between;border-top:1px solid #e2e7ec;margin-top:9px;padding-top:7px;font-size:12px;color:#596b80}.error{color:#c34c4c;font-size:12px;line-height:1.5}.empty{text-align:center;padding:35px;color:#596b80}input[type=file]{position:absolute;left:-9999px}.upload-label{display:inline-block} @media(max-width:850px){main{padding:0 16px}.topbar{padding:0 16px}.intro{padding-top:30px}.intro-side{display:none}.workspace{grid-template-columns:minmax(0,1fr)}.flow-step{padding:14px 9px;gap:6px}.flow-step small{display:none}.flow-step b{font-size:12px}.main-panel{padding:18px}.edit-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){.source-card{align-items:start;flex-wrap:wrap}.source-card .actions{margin-left:0;width:100%}.preview{grid-template-columns:1fr}.edit-grid{grid-template-columns:1fr}.field.wide{grid-column:auto}.bottom-actions{align-items:start;flex-direction:column}.flow-step{display:block}.step-number{display:block;margin-bottom:5px}}
 #print-area{display:none}@media print{@page{size:A4;margin:10mm}body>*:not(#print-area){display:none!important}#print-area{display:grid;grid-template-columns:repeat(2,1fr);gap:3mm}.print-label{height:52mm;border:1px dashed #aaa;padding:4mm;break-inside:avoid;overflow:hidden;color:#000}.print-label p{margin:1mm 0;font-size:9pt;line-height:1.25;overflow-wrap:anywhere}.print-label .label-name{font-size:11pt}.print-label .price{font-weight:bold;font-size:11pt}}
 .thumb{width:52px;height:46px;object-fit:cover;border-radius:6px;display:block}.no-image{color:#596b80;font-size:12px;white-space:nowrap}.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:#f6f8fb;padding:15px;border-radius:7px;margin-bottom:16px}.preview .label{aspect-ratio:var(--label-ratio);overflow:auto}.preview .label p{font-size:var(--preview-font)}.preview-image{width:50px;height:45px;object-fit:cover;float:right;margin-left:8px;border-radius:5px}.source-card a{text-decoration:none}@media(max-width:500px){.settings{grid-template-columns:1fr}}
@@ -183,6 +184,7 @@ main{max-width:1520px}.topbar{padding-left:max(32px,calc((100vw - 1456px)/2));pa
 #stage .pdf-targets h3{font-size:16px}
 #stage .pdf-target-pick b,#stage .applied-template,#stage .field label,.flow-step.active b,.table-title h3,#stage .btn{font-weight:700}
 footer a{display:inline-block;margin-left:10px;font-weight:400;letter-spacing:0}
+.ocr-model-note{float:right;font-size:11px;font-weight:400;letter-spacing:0}
 
 .brand{display:flex;align-items:center;gap:10px;color:#102949;text-decoration:none;font-size:19px;letter-spacing:-.045em;white-space:nowrap}
 .brand-mark{display:grid;place-items:center;background:#2058ca;color:#fff;font:21px Flaticon;width:36px;height:36px;border-radius:11px 11px 3px 11px}
@@ -306,8 +308,26 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .studio-body{display:grid;grid-template-columns:256px minmax(0,1fr) 296px;min-height:0}
 .studio-left,.studio-right{overflow:auto;background:#fafbfd;min-height:0;scrollbar-width:thin;scrollbar-color:#c5cfdb transparent}
 .studio-left{border-right:1px solid var(--line)}
-.studio-right{border-left:1px solid var(--line)}
-.studio-center{display:flex;flex-direction:column;min-width:0;min-height:0;background:#eef1f5}
+.studio-right{border-left:1px solid var(--line);background:white}
+#library-toggle{display:flex;align-items:center;gap:9px;font:inherit;color:inherit;padding:5px 6px 5px 2px;background:none;border:0;cursor:pointer}
+#library-toggle::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+#library-toggle[aria-expanded=true]::before{transform:translateY(-2px) rotate(45deg)}
+#library-toggle:hover{color:var(--accent-ink)}
+.studio-library:has([hidden]#library-content) .studio-section-head{margin:0}
+.studio .field-chip.used .svg-icon{color:var(--accent-ink);width:14px;stroke-width:2.2}
+.studio-tip{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;line-height:1.6;color:#475871;background:#f6f8fb;padding:4px 12px;word-break:keep-all}
+.studio-tip kbd{padding:1px 5px;background:white;border:1px solid #cfd9e6;border-radius:4px;font:inherit;color:var(--ink)}
+.studio-tip button{background:none;border:0;white-space:nowrap;color:var(--accent-ink);padding:6px;font-size:12px;cursor:pointer}
+.studio-right h3{font-size:13px}
+#inspector-selection{gap:12px}
+#inspector-selection .inspector-title span{color:var(--accent-ink);font-weight:600;font-size:12px}
+#inspector-selection .inspector-note{margin-top:-5px}
+#inspector-selection .num-field{min-height:34px;background:#f5f7fa;border-color:transparent}
+#inspector-selection .num-field:focus-within{border-color:var(--accent);background:white}
+#inspector-selection .num-field input{font-variant-numeric:tabular-nums;text-align:right}
+#inspector-selection .ins-field:has(select){padding-top:12px;border-top:1px solid var(--line)}
+#inspector-selection:has([data-grid-field="key"] option[value="empty"]:checked) :is(.ins-field:has(input),.ins-row,.num-field:has(#cell-font)){display:none}
+.studio-center{overflow:auto;display:flex;flex-direction:column;min-width:0;min-height:0;background:#eef1f5}
 .studio-section{padding:14px;border-bottom:1px solid var(--line)}
 .studio-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .studio h3{margin:0;font-size:12px;font-weight:800;color:#24364e;letter-spacing:0}
@@ -336,14 +356,16 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .studio .template-empty{margin:6px 2px 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 
 /* field palette and layers */
-.field-palette{display:flex;flex-wrap:wrap;gap:6px}
+.field-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.studio .field-chip{justify-content:space-between;min-height:34px;gap:2px;padding:5px 7px}
+.studio .template-items{max-height:clamp(128px,19vh,260px);overflow:auto;scrollbar-width:thin}
+.studio .ins-field:has(input[data-grid-field="text"]:disabled,input#el-text:disabled){display:none}
 .field-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #d3dce8;border-radius:6px;background:#fff;color:#2a3b52;font-size:12px;font-weight:600;cursor:grab;transition:border-color .15s,background-color .15s}
 .field-chip:hover:not(:disabled){border-color:var(--accent);color:var(--accent-ink)}
 .field-chip:active{cursor:grabbing}
 .field-chip:disabled{opacity:.45;cursor:not-allowed}
 .field-chip.used{background:#eef4ff;border-color:#bcd0f5}
 .field-chip.empty{border-style:dashed;color:var(--muted)}
-.field-chip small{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:700}
 .palette-missing,.palette-complete{display:flex;gap:6px;margin:10px 0 0;padding:7px 8px;border-radius:6px;font-size:11.5px;line-height:1.45;word-break:keep-all}
 .palette-missing{background:#fff5e6;color:#7f4a0c}
 .palette-complete{background:#ebf7f0;color:#1d6b46}
@@ -362,7 +384,7 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .layer-order .icon-btn{width:24px;height:24px}
 
 /* canvas toolbar */
-.studio-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.studio-toolbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line)}
 .studio .grid-toolbar,.free-toolbar,.view-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;margin:0}
 .studio .tool{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;border:1px solid transparent;border-radius:6px;background:transparent;color:#33455d;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s}
 .studio .tool:hover:not(:disabled){background:#eef2f8;color:var(--accent-ink)}
@@ -372,9 +394,8 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 #zoom-value{min-width:46px;text-align:center;font-size:12px;font-weight:700;color:#33455d;font-variant-numeric:tabular-nums}
 
 /* pasteboard, rulers and artboard */
-.studio-pasteboard{flex:1 1 auto;display:flex;min-height:240px;overflow:auto;padding:28px;background-color:#e8ecf1;background-image:radial-gradient(#cdd5df 1px,transparent 1.2px);background-size:16px 16px;scrollbar-width:thin;scrollbar-color:#b9c4d2 transparent}
-.artboard{--px:calc(var(--mm) * 1px);margin:auto;display:grid;grid-template-columns:22px var(--band-y,0px) calc(var(--w) * var(--px));grid-template-rows:22px var(--band-x,0px) calc(var(--h) * var(--px))}
-.artboard.with-bands{--band-y:56px;--band-x:30px}
+.studio-pasteboard{flex:1 0 240px;display:flex;min-height:240px;overflow:auto;padding:18px;background-color:#e8ecf1;background-image:radial-gradient(#cdd5df 1px,transparent 1.2px);background-size:16px 16px;scrollbar-width:thin;scrollbar-color:#b9c4d2 transparent}
+.artboard{--px:calc(var(--mm) * 1px);margin:auto;display:grid;grid-template-columns:22px 0 calc(var(--w) * var(--px));grid-template-rows:22px 0 calc(var(--h) * var(--px))}
 .ruler-corner{grid-area:1/1/3/3;display:flex;align-items:flex-start;justify-content:flex-start;padding:4px;font-size:9.5px;font-weight:700;color:#7a899c}
 .ruler{position:relative;overflow:hidden;background-color:#f7f9fb;color:#5f6f83;font-size:9.5px;font-variant-numeric:tabular-nums}
 .ruler-x{grid-area:1/3;border-bottom:1px solid #c6cfdb;background-image:linear-gradient(to right,#adb8c6 1px,transparent 1px);background-size:var(--px) 5px;background-repeat:repeat-x;background-position:0 100%}
@@ -388,27 +409,26 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .ruler-y .tick{top:calc(var(--at) * var(--px));right:0;height:1px;width:9px}
 .ruler-y .tick.major{width:100%;background:#7d8b9d}
 .ruler-y .tick i{left:2px;top:3px}
-.studio .grid-col-ruler{grid-area:2/3;display:grid;align-items:end;padding:4px 0}
-.studio .grid-row-ruler{grid-area:3/2;display:grid;padding:0 5px 0 4px}
-.studio .grid-axis-item{position:relative;display:flex;align-items:center;min-width:0;min-height:0;padding:0 1px}
-.studio .grid-row-ruler .grid-axis-item{padding:1px 0}
-.studio .grid-axis-item input{width:100%;height:22px;min-width:0;padding:0 2px;border:1px solid #d0d9e5;border-radius:4px;background:#fff;color:#2a3b52;font:inherit;font-size:11px;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
-.studio .grid-axis-item input::-webkit-inner-spin-button,.studio .grid-axis-item input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.studio .grid-axis-item input:hover{border-color:#9db6dc}
-.studio .grid-axis-item input:focus{position:relative;z-index:5;width:max(100%,56px);outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #dbe7fd}
 .label-stage{grid-area:3/3;position:relative;background:#fff;box-shadow:0 1px 2px rgba(18,36,64,.14),0 10px 28px rgba(18,36,64,.12)}
 .studio .grid-preview,.studio .template-canvas{position:absolute;inset:0;width:auto;max-width:none;aspect-ratio:auto;grid-area:auto;border:1px solid #6f8199;background-color:#fff}
 .studio .grid-preview{display:grid;overflow:visible}
-.studio .grid-cell{display:flex;align-items:flex-start;min-width:0;min-height:0;padding:var(--px);border:0;border-radius:0;background:#fff;box-shadow:inset 0 0 0 .5px #8999ad;color:var(--ink);font-family:inherit;font-size:calc(var(--cell-pt,var(--pt)) * 0.3528 * var(--px));line-height:1.2;white-space:pre-wrap;word-break:keep-all;overflow:hidden;overflow-wrap:anywhere;cursor:pointer;transition:background-color .12s}
+.studio .grid-cell{display:flex;align-items:flex-start;min-width:0;min-height:0;container-type:size;padding:0;border:0;border-radius:0;background:#fff;box-shadow:inset 0 0 0 .5px #8999ad;color:var(--ink);font-family:inherit;font-size:calc(var(--cell-pt,var(--pt)) * 0.3528 * var(--px));line-height:1.2;white-space:pre-wrap;word-break:keep-all;overflow:hidden;overflow-wrap:anywhere;cursor:pointer;transition:background-color .12s}
 .studio .grid-cell:hover{background:#f5f8ff}
 .studio .grid-cell.empty-cell{background:repeating-linear-gradient(135deg,#f2f4f7 0 4px,#fff 4px 8px);color:#7f8da0}
-.studio .grid-cell.empty-cell .cell-text{font-size:11px;line-height:1.3}
+.studio .grid-cell.empty-cell .cell-text{font-size:11px;line-height:1.3;opacity:0}
+.studio .grid-cell.empty-cell:is(:hover,.selected) .cell-text{opacity:1;color:var(--muted)}
 .studio .grid-cell.selected{background:#eaf1ff;box-shadow:inset 0 0 0 2px var(--accent)}
 .studio .grid-cell.empty-cell.selected{background:#e3ebfb}
 .studio .grid-cell.overflow{background:#fff1f0;box-shadow:inset 0 0 0 2px #d92d20}
 .studio .grid-cell.overflow.selected{box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 4px #f3a29b}
 .studio .grid-cell.field-drop{background:#ecfdf3;box-shadow:inset 0 0 0 2px #12b76a}
-.cell-text{display:block;max-width:100%}
+.cell-text{display:block;max-width:100%;padding:clamp(0px,(100cqh - var(--px)) / 3,var(--px)) clamp(0px,(100cqw - var(--px)) / 3,var(--px))}
+.studio .grid-boundary-cols{width:clamp(2px,calc(var(--px) * .65),10px)}
+.studio .grid-boundary-rows{height:clamp(2px,calc(var(--px) * .65),10px)}
+.studio .grid-boundary-outer.grid-boundary-cols{transform:translateX(-25%)}
+.studio .grid-boundary-outer.grid-boundary-rows{transform:translateY(-25%)}
+.studio .grid-boundary-outer.grid-boundary-cols::after{left:25%}
+.studio .grid-boundary-outer.grid-boundary-rows::after{top:25%}
 .studio .template-canvas{overflow:visible;touch-action:none;background-image:linear-gradient(#edf1f6 1px,transparent 1px),linear-gradient(90deg,#edf1f6 1px,transparent 1px);background-size:var(--px) var(--px);font-size:calc(var(--pt) * 0.3528 * var(--px));line-height:1.2}
 .dense .template-canvas{background-size:calc(5 * var(--px)) calc(5 * var(--px))}
 .studio .template-canvas.field-drop{outline:2px dashed #12b76a;outline-offset:3px}
@@ -425,17 +445,20 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .snap-guide.x{top:-8px;bottom:-8px;width:1px}
 .snap-guide.y{left:-8px;right:-8px;height:1px}
 .snap-guide[hidden]{display:none}
-.studio-status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:7px 14px;background:#fff;border-top:1px solid var(--line);font-size:11.5px;color:#4d5f76;font-variant-numeric:tabular-nums}
-.studio-status b{color:var(--ink)}
-.shortcut-hint{margin-left:auto;color:#66778c}
 
 /* live PDF preview */
-.studio-preview{flex:0 0 auto;display:flex;flex-direction:column;height:clamp(230px,38%,380px);min-height:0;background:#fff;border-top:1px solid #d9e1eb}
+.studio-preview{flex:none;background:#fff;border-top:1px solid var(--line)}
+.studio-preview summary{padding:12px 14px;color:var(--accent-ink);font-size:13px;font-weight:700;cursor:pointer}
+.studio-preview summary:hover{background:#f5f8ff}
+.studio-preview:has(.preview-error,.preview-warnings) .preview-state{color:var(--danger)}
+.studio-preview:has(.preview-ok) .preview-state{color:#1d6b46}
+.studio-preview .preview-state{float:right;font-size:12px}
+.studio-preview[open] summary{border-bottom:1px solid var(--line)}
 .preview-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px 6px 14px;border-bottom:1px solid #edf0f4}
 .preview-state{font-size:11px;color:var(--muted)}
 .preview-sample{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:11.5px;color:#4d5f76}
 .preview-sample select{max-width:200px;padding:4px 6px;border:1px solid #d6dfea;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:var(--ink)}
-.preview-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 260px;min-height:0}
+.preview-body{height:clamp(160px,22vh,320px);display:grid;grid-template-columns:minmax(0,1fr) 260px;min-height:0}
 .preview-sheet{display:flex;align-items:center;justify-content:center;min-height:0;padding:14px;overflow:hidden;background:#e8ecf1}
 .preview-sheet img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;box-shadow:0 1px 3px rgba(18,36,64,.2),0 6px 18px rgba(18,36,64,.1);transition:opacity .18s ease-out}
 .preview-sheet.loading img{opacity:.55}
@@ -482,11 +505,11 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 .ins-warning{display:flex;gap:6px;margin:0;padding:7px 8px;border-radius:6px;background:#fff4f2;color:var(--danger);font-size:12px;line-height:1.4}
 .ins-warning[hidden]{display:none}
 .inspector-note{margin:0;font-size:11.5px;line-height:1.5;color:var(--muted);word-break:keep-all}
-.shortcuts summary{font-size:12px;font-weight:800;color:#24364e;cursor:pointer}
-.shortcuts dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;margin:4px 0 0;font-size:11.5px}
-.shortcuts dt{font-weight:700;color:#2a3b52;white-space:nowrap}
-.shortcuts dd{margin:0;color:var(--muted)}
 
+@media (max-width:1450px){
+  .view-tools .tool span{display:none}
+  .studio .tool{padding:0 6px}
+}
 @media (max-width:1199px){
   .studio-body{grid-template-columns:224px minmax(0,1fr) 264px}
   .studio .tool span,.shortcut-hint{display:none}
@@ -500,12 +523,23 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
   .studio-identity{order:3;flex-basis:100%;max-width:none}
   .studio-bar-actions{margin-left:0}
   .studio-body{grid-template-columns:minmax(0,1fr)}
-  .studio-center{order:-1}
+  .studio-center{order:-2;overflow:visible}
+  .studio-right{order:-1}
+  .studio .view-tools .tool span{display:inline}
+  .studio .view-tools{justify-content:space-between;flex:1 0 100%}
+  .studio .grid-toolbar,.studio .free-toolbar{width:100%;justify-content:space-between}
+  .studio .grid-toolbar .tool,.studio .free-toolbar .tool{flex:1;flex-direction:column;height:auto;padding:5px 0;gap:4px}
+  .studio .grid-toolbar .tool span,.studio .free-toolbar .tool span{display:inline;font-size:11px}
+  .studio .tool-sep{width:1px}
+  .studio .preview-sample{flex-basis:100%}
+  .studio .preview-sample select{min-width:0;flex:1}
+  .studio .studio-left{display:flex;flex-direction:column}
+  .studio-library{order:1}
   .studio-left,.studio-right{border:0;border-top:1px solid var(--line);overflow:visible}
   .studio-pasteboard{min-height:300px;max-height:60vh;padding:16px}
   .studio .grid-toolbar,.free-toolbar,.view-tools{flex-wrap:wrap}
   .studio-preview{height:auto}
-  .preview-body{grid-template-columns:minmax(0,1fr)}
+  .preview-body{height:auto;grid-template-columns:minmax(0,1fr)}
   .preview-sheet{height:240px}
   .preview-notes{border-left:0;border-top:1px solid #edf0f4}
   .preview-sample{margin-left:0}
@@ -696,3 +730,201 @@ body.studio-mode .main-panel{padding:0;border:0;background:transparent;min-heigh
 }
 .import-source-drop a{color:#2864df;font-weight:700}
 @media (max-width:1200px){.import-source-limits,.import-source-status,.import-source-actions,.import-source-drop{padding-left:0}}
+.share-box{margin:0 0 14px;padding:14px 16px;background:#fff;border:1px solid #d9e1eb;border-radius:10px}
+.share-heading,.share-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.share-heading h2{margin:0;font-size:14px;color:#20324e}.share-heading p{margin:4px 0 0;font-size:12px;color:#53647a}
+.share-list{display:flex;gap:8px;overflow-x:auto;padding-top:10px}.share-entry{flex:0 0 auto;min-width:220px;max-width:320px;border:1px solid #dce4ef;border-radius:7px;padding:8px 10px}.share-entry span{min-width:0}.share-entry strong,.share-entry small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.share-entry strong{font-size:13px}.share-entry small,.share-empty{font-size:12px;color:#53647a}.share-entry .btn{white-space:nowrap}
+@media(max-width:600px){.share-heading{align-items:flex-start}.share-entry{min-width:200px}}
+.share-heading .btn{flex:none;white-space:nowrap}.share-entry small{white-space:normal;overflow-wrap:anywhere;line-height:1.35}.share-entry{min-width:250px}
+
+.assist-panel{margin:16px 0;padding:16px;border:1px solid #d9e0e9;border-radius:10px;background:#fff}
+.assist-panel summary{cursor:pointer;font-weight:700}
+.assist-panel textarea{box-sizing:border-box;width:100%;font:inherit;resize:vertical;padding:8px}
+.assist-panel form,.group-option{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}
+.assist-panel input[type=file]{max-width:100%}
+.group-option{border-top:1px solid #d9e0e9;padding:10px 0;align-items:center}
+.group-option ul{flex-basis:100%;margin:0;overflow-wrap:anywhere}
+
+.snapshot{margin:16px 0;padding:16px}.snapshot>summary{cursor:pointer;font-weight:700}.snapshot>div{margin-top:16px}</style></head><body><main><h1>라벨 작업실 화면 예시</h1><p>샘플 상품으로 저장한 화면입니다. 항목을 열어 작업 순서를 확인할 수 있습니다.</p><details open class="main-panel snapshot"><summary>상품 불러오기</summary><div inert><div class="section-head"><div><h2 tabindex="-1">상품 불러오기</h2><p>상품 정보를 PDF 또는 표 파일(엑셀/CSV)로 불러오세요. 불러오면 현재 작업이 교체됩니다.</p></div><span class="pill">PDF / 엑셀 / CSV</span></div><div class="import-sources"><section class="import-source source-card" aria-labelledby="source-card-title">
+    <div class="import-source-head"><span class="import-source-icon" aria-hidden="true">PDF</span><div><h3 id="import-source-card-title">상품 정보 PDF</h3><p>한 쪽에 상품 하나씩, <code>sku:</code> 같은 필드명이 있는 PDF를 읽습니다. 스캔본은 OCR로 읽습니다.</p></div></div>
+    <ul class="import-source-limits"><li>.pdf</li><li>최대 10개</li><li>파일당 20MB</li><li>합계 40MB</li></ul>
+    <div class="import-source-status"></div>
+    <div class="import-source-actions"><label class="btn primary upload-label" for="import-pdf-file">PDF 가져오기</label><input id="import-pdf-file" type="file" accept="application/pdf,.pdf" multiple="" disabled=""><button class="btn" id="import-reset" disabled="">샘플로 해 보기</button><a class="btn">샘플 받기</a></div>
+    <p class="import-source-drop">이 영역에 파일을 끌어다 놓아도 됩니다.</p>
+  </section><section class="import-source table-card" aria-labelledby="table-card-title">
+    <div class="import-source-head"><span class="import-source-icon" aria-hidden="true">XLSX<br>CSV</span><div><h3 id="import-table-card-title">상품 정보 엑셀 / CSV</h3><p>열 제목을 찾아 상품 항목에 맞춥니다. 가져오기 전에 열 매핑을 확인하고 고칠 수 있습니다.</p></div></div>
+    <ul class="import-source-limits"><li>.xlsx</li><li>.csv</li><li>파일당 10MB</li><li>상품 200개</li></ul>
+    <div class="import-source-status"></div>
+    <div class="import-source-actions"><label class="btn primary upload-label" for="import-table-file">엑셀/CSV 가져오기</label><input id="import-table-file" type="file" accept=".xlsx,.xlsm,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled=""><button class="btn" id="import-table-sample" disabled="">샘플로 해 보기</button><a class="btn">샘플 받기</a></div>
+    <p class="import-source-drop">이 영역에 파일을 끌어다 놓아도 됩니다. 샘플은 엑셀이며 <a>CSV 샘플</a>도 있습니다.</p>
+  </section></div><div class="table-title"><h3>불러온 상품</h3><label class="sort-control">정렬 <select id="import-sort-by" disabled=""><option value="original" selected="">입력 순서</option><option value="sku">SKU 순</option><option value="name">상품명 순</option><option value="issues">확인 필요 순</option><option value="quantity">라벨 수량 많은 순</option></select></label></div><div class="table-wrap"><table><thead><tr><th>상품 이미지</th><th>SKU</th><th>상품명</th><th>원산지</th><th>정보 확인</th><th>수량 대조</th><th></th></tr></thead><tbody><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-001</td><td data-label="상품명">베어 키링</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="0" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-002</td><td data-label="상품명">덕 키링</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="1" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-003</td><td data-label="상품명">캔버스 파우치</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="2" disabled="">수정 →</button></td></tr></tbody></table></div><div class="bottom-actions"><span></span><button class="btn primary" data-go="1" disabled="">정보 검토하기 →</button></div></div></details>
+<details class="main-panel snapshot"><summary>상품 정보 검토</summary><div inert><div class="section-head"><div><h2 tabindex="-1">상품 정보 검토</h2><p>누락된 정보와 수량을 원본과 비교한 뒤 수정하세요.</p></div><span class="pill">확인 항목 없음</span></div><div class="review-panel"><div class="review-heading"><div><span class="review-spark">✦</span><strong>LLM 1차 검수 시뮬레이션</strong><span class="review-demo">예시</span></div><span>0개 상품 확인 필요</span></div><p>실제 LLM 호출 없이 입력값과 수량 규칙으로 만든 예시입니다. 인증 유효성과 원본 내용은 담당자가 확인해야 합니다.</p><div class="review-clear">입력값과 수량에 표시할 확인 항목이 없습니다. 실제 표시사항과 인증 유효성은 별도로 검토해 주세요.</div></div><div class="table-title"><h3>상품 3건</h3><label><input type="checkbox" id="review-issues-only" disabled=""> 확인할 상품만</label><label class="sort-control">정렬 <select id="review-sort-by" disabled=""><option value="original" selected="">입력 순서</option><option value="sku">SKU 순</option><option value="name">상품명 순</option><option value="issues">확인 필요 순</option><option value="quantity">라벨 수량 많은 순</option></select></label></div><div class="table-wrap"><table><thead><tr><th>상품 이미지</th><th>SKU</th><th>상품명</th><th>원산지</th><th>정보 확인</th><th>수량 대조</th><th></th></tr></thead><tbody><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-001</td><td data-label="상품명">베어 키링</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="0" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-002</td><td data-label="상품명">덕 키링</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="1" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td class="sku" data-label="SKU">SAMPLE-003</td><td data-label="상품명">캔버스 파우치</td><td data-label="원산지"><span aria-hidden="true" class="origin-flag" style="background-position:-200px -105px"></span>대한민국</td><td data-label="정보 확인"><span class="status ok">확인 완료</span></td><td data-label="수량 대조"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="2" disabled="">수정 →</button></td></tr></tbody></table></div><div class="bottom-actions"><button class="btn" data-go="0" disabled="">← 이전</button><button class="btn primary" data-go="2" disabled="">수량 대조하기 →</button></div></div></details>
+<details class="main-panel snapshot"><summary>수량 대조</summary><div inert><div class="section-head"><div><h2 tabindex="-1">수량 대조</h2><p>상품별 수량을 수정하면 일치 여부가 바로 반영됩니다.</p></div><span class="pill">수량 대조 완료</span></div><div class="table-title"><h3>상품별 수량 3건</h3><label><input type="checkbox" id="quantity-issues-only" disabled=""> 수량 오류만</label><label class="sort-control">정렬 <select id="quantity-sort-by" disabled=""><option value="original" selected="">입력 순서</option><option value="sku">SKU 순</option><option value="name">상품명 순</option><option value="issues">확인 필요 순</option><option value="quantity">라벨 수량 많은 순</option></select></label></div><div class="table-wrap"><table><thead><tr><th>상품 이미지</th><th>SKU / 상품명</th><th>인보이스 수량</th><th>라벨 수량</th><th>대조 결과</th><th></th></tr></thead><tbody><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td data-label="SKU / 상품명"><span class="sku">SAMPLE-001</span><br><span>베어 키링</span></td><td data-label="인보이스 수량"><input class="qty-input" data-qty="invoice_qty" data-index="0" aria-label="SAMPLE-001 인보이스 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="라벨 수량"><input class="qty-input" data-qty="label_qty" data-index="0" aria-label="SAMPLE-001 라벨 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="대조 결과"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="0" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td data-label="SKU / 상품명"><span class="sku">SAMPLE-002</span><br><span>덕 키링</span></td><td data-label="인보이스 수량"><input class="qty-input" data-qty="invoice_qty" data-index="1" aria-label="SAMPLE-002 인보이스 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="라벨 수량"><input class="qty-input" data-qty="label_qty" data-index="1" aria-label="SAMPLE-002 라벨 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="대조 결과"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="1" disabled="">수정 →</button></td></tr><tr class=""><td data-label="상품 이미지"><span class="no-image">이미지 없음</span></td><td data-label="SKU / 상품명"><span class="sku">SAMPLE-003</span><br><span>캔버스 파우치</span></td><td data-label="인보이스 수량"><input class="qty-input" data-qty="invoice_qty" data-index="2" aria-label="SAMPLE-003 인보이스 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="라벨 수량"><input class="qty-input" data-qty="label_qty" data-index="2" aria-label="SAMPLE-003 라벨 수량" value="20" inputmode="numeric" maxlength="10" disabled=""></td><td data-label="대조 결과"><span class="status ok">일치</span></td><td data-label=""><button class="row-link" data-edit="2" disabled="">수정 →</button></td></tr></tbody></table></div><div class="actions qty-actions"><button class="btn" id="quantity-discard-qty" disabled="">수량 변경 취소</button><button id="quantity-save-qty" class="btn primary" disabled="">수량 변경 저장</button></div><div class="hint">인보이스 수량과 인쇄할 라벨 장수를 직접 입력합니다. 인보이스 파일 자동 추출과 발주 시스템은 연결되어 있지 않습니다.</div><div class="bottom-actions"><button class="btn" data-go="1" disabled="">← 이전</button><button class="btn" data-go="3" disabled="">라벨 생성으로 건너뛰기</button><button class="btn primary" data-go="4" disabled="">템플릿 디자인 →</button></div></div></details>
+<details class="main-panel snapshot"><summary>라벨 생성</summary><div inert><div class="output-heading">
+      <h2 tabindex="-1">라벨 생성</h2><div class="print-summary" role="status"><span>선택한 상품 <strong>3개</strong></span><span>출력 수량 <strong>60장</strong></span></div>
+      <div class="actions">
+        <button class="btn" id="labels-preflight" disabled=""><span class="ui-icon" aria-hidden="true"></span>사전 검수</button>
+        <button class="btn primary" id="labels-print" disabled=""><span class="ui-icon" aria-hidden="true"></span>PDF 생성 및 다운로드</button>
+      </div>
+    </div>
+    <div id="labels-print-status" role="status"></div>
+
+    <section class="pdf-targets" aria-label="PDF 생성 대상">
+    <div class="batch-controls">
+      <label class="pick-all"><input type="checkbox" id="labels-pdf-pick-all" checked="" disabled="">전체 선택</label>
+    <select id="labels-batch-template" aria-label="선택 상품에 적용할 템플릿" disabled=""><option value="">업체별 템플릿 선택</option><option value="default">기본 라벨로 복원</option>
+    </select>
+    <button class="btn" id="labels-batch-apply" disabled="">선택 상품에 적용</button>
+    <button class="row-link" id="labels-open-studio" data-go="4" disabled="">템플릿 디자인 (0)</button>
+    <span id="labels-batch-result" role="status"></span><label class="sort-control">정렬 <select id="labels-sort-by" disabled=""><option value="original" selected="">입력 순서</option><option value="sku">SKU 순</option><option value="name">상품명 순</option><option value="issues">확인 필요 순</option><option value="quantity">라벨 수량 많은 순</option></select></label></div>
+    <div class="pdf-target-list" role="region" aria-label="출력 상품 목록" tabindex="0">
+      <div class="target-columns" aria-hidden="true"><span>상품명</span><span>SKU</span><span>수량</span><span>템플릿</span><span>파일명</span><span>편집</span></div>
+      <div class="pdf-target">
+        <label class="pdf-target-pick">
+          <input type="checkbox" data-pdf-pick="0" checked="" disabled="">
+          <span class="product-placeholder ui-icon" aria-hidden="true"></span>
+          <b title="베어 키링">베어 키링</b>
+        </label>
+        <span class="target-sku" title="SAMPLE-001"><span class="sr-only">SKU </span>SAMPLE-001</span>
+        <strong class="target-qty">20장</strong>
+        <div class="target-details"><span class="sr-only">템플릿 </span><span class="applied-template" title="기본 라벨">기본 라벨</span></div>
+        <label class="pdf-target-name">
+          <span class="sr-only">베어 키링 파일명</span>
+          <input data-pdf-name="0" value="베어 키링" placeholder="SAMPLE-001" maxlength="100" disabled="">
+          <span>.pdf</span>
+          <small data-unsaved="0" hidden="">미저장</small>
+        </label>
+        <div class="target-footer">
+          <button type="button" class="row-link" data-detail="0" aria-label="베어 키링 상세 편집" aria-controls="label-detail-0" aria-expanded="false" disabled="">상세 편집</button>
+        </div>
+      </div>
+    <div class="label-detail" id="labels-label-detail-0" hidden=""></div><div class="pdf-target">
+        <label class="pdf-target-pick">
+          <input type="checkbox" data-pdf-pick="1" checked="" disabled="">
+          <span class="product-placeholder ui-icon" aria-hidden="true"></span>
+          <b title="덕 키링">덕 키링</b>
+        </label>
+        <span class="target-sku" title="SAMPLE-002"><span class="sr-only">SKU </span>SAMPLE-002</span>
+        <strong class="target-qty">20장</strong>
+        <div class="target-details"><span class="sr-only">템플릿 </span><span class="applied-template" title="기본 라벨">기본 라벨</span></div>
+        <label class="pdf-target-name">
+          <span class="sr-only">덕 키링 파일명</span>
+          <input data-pdf-name="1" value="덕 키링" placeholder="SAMPLE-002" maxlength="100" disabled="">
+          <span>.pdf</span>
+          <small data-unsaved="1" hidden="">미저장</small>
+        </label>
+        <div class="target-footer">
+          <button type="button" class="row-link" data-detail="1" aria-label="덕 키링 상세 편집" aria-controls="label-detail-1" aria-expanded="false" disabled="">상세 편집</button>
+        </div>
+      </div>
+    <div class="label-detail" id="labels-label-detail-1" hidden=""></div><div class="pdf-target">
+        <label class="pdf-target-pick">
+          <input type="checkbox" data-pdf-pick="2" checked="" disabled="">
+          <span class="product-placeholder ui-icon" aria-hidden="true"></span>
+          <b title="캔버스 파우치">캔버스 파우치</b>
+        </label>
+        <span class="target-sku" title="SAMPLE-003"><span class="sr-only">SKU </span>SAMPLE-003</span>
+        <strong class="target-qty">20장</strong>
+        <div class="target-details"><span class="sr-only">템플릿 </span><span class="applied-template" title="기본 라벨">기본 라벨</span></div>
+        <label class="pdf-target-name">
+          <span class="sr-only">캔버스 파우치 파일명</span>
+          <input data-pdf-name="2" value="캔버스 파우치" placeholder="SAMPLE-003" maxlength="100" disabled="">
+          <span>.pdf</span>
+          <small data-unsaved="2" hidden="">미저장</small>
+        </label>
+        <div class="target-footer">
+          <button type="button" class="row-link" data-detail="2" aria-label="캔버스 파우치 상세 편집" aria-controls="label-detail-2" aria-expanded="false" disabled="">상세 편집</button>
+        </div>
+      </div>
+    <div class="label-detail" id="labels-label-detail-2" hidden=""></div></div>
+  </section>
+    <div class="bottom-actions"><button class="btn" data-go="4" disabled="">← 템플릿 디자인</button><button class="btn" id="labels-export" disabled="">JSON 내보내기</button></div></div></details>
+<details class="main-panel snapshot"><summary>템플릿 디자인</summary><div inert><div class="studio" data-mode="grid"><form id="templates-template-form" class="studio-form" autocomplete="off" novalidate="">
+    <header class="studio-bar">
+    <div class="studio-heading"><h2 tabindex="-1">템플릿 디자인</h2><span class="studio-state " id="templates-studio-state">새 템플릿</span></div>
+    <div class="studio-identity">
+      <label class="sr-only" for="templates-tpl-vendor">업체명</label><input id="templates-tpl-vendor" name="vendor" maxlength="100" required="" placeholder="업체명" value="" disabled="">
+      <span aria-hidden="true">/</span>
+      <label class="sr-only" for="templates-tpl-name">템플릿 이름</label><input id="templates-tpl-name" name="name" maxlength="100" required="" placeholder="템플릿 이름" value="" disabled="">
+    </div>
+    <div class="segmented" role="radiogroup" aria-label="구성 방식">
+      <label><input type="radio" name="template_mode" value="grid" checked="" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>격자형</label>
+      <label><input type="radio" name="template_mode" value="free" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="11" height="6" rx="1"></rect><rect x="8" y="14" width="13" height="6" rx="1"></rect></svg>자유 배치형</label>
+    </div>
+    <div class="studio-bar-actions">
+      <div class="icon-group" role="group" aria-label="편집 기록">
+        <button type="button" class="icon-btn" id="templates-studio-undo" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button>
+        <button type="button" class="icon-btn" id="templates-studio-redo" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg></button>
+      </div>
+      <div class="template-save"><button type="submit" class="btn primary" title="저장 (Ctrl+S)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"></path><path d="M8 4v5h7V4M8 20v-6h8v6"></path></svg>템플릿 저장</button></div>
+      <button type="button" class="btn" data-go="3" disabled="">라벨 생성<svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+    </div>
+  </header>
+    <div class="studio-body">
+      <aside class="studio-left" aria-label="템플릿과 항목"><section class="studio-section studio-library">
+    <div class="studio-section-head"><h3><button type="button" id="templates-library-toggle" aria-controls="library-content" aria-expanded="true" disabled="">템플릿</button></h3><button type="button" class="btn-mini" id="templates-new-template" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>새 템플릿</button></div>
+    <div id="templates-library-content">
+    <button type="button" class="import-entry" id="templates-open-import" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M7 9l5-5 5 5"></path><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg><span><b>디자인 가져오기</b><small>PDF 또는 AI 파일에서 불러오기</small></span></button>
+    <label class="studio-search"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"></circle><path d="m20 20-4.5-4.5"></path></svg><span class="sr-only">업체 또는 템플릿 검색</span><input id="templates-template-search" type="search" placeholder="업체 또는 템플릿 검색" value="" disabled=""></label>
+    <div class="template-items"><p id="templates-no-template" class="template-empty">아직 저장된 템플릿이 없습니다. 상단에 업체명과 템플릿 이름을 입력해 저장하세요.</p></div>
+    </div>
+  </section><div id="templates-studio-palette"><section class="studio-section">
+    <div class="studio-section-head"><h3>항목</h3></div>
+    <p class="studio-hint">셀을 선택하고 항목을 누르거나 셀로 끌어 놓으세요.</p>
+    <div class="field-palette"><button type="button" class="field-chip used " data-palette="name" draggable="true" title="선택한 셀을 상품명(으)로 지정" disabled=""><span>상품명</span><span class="sr-only">배치됨</span><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"></path></svg></button><button type="button" class="field-chip  " data-palette="sku" draggable="true" title="선택한 셀을 SKU(으)로 지정" disabled=""><span>SKU</span></button><button type="button" class="field-chip used " data-palette="price_krw" draggable="true" title="선택한 셀을 가격(으)로 지정" disabled=""><span>가격</span><span class="sr-only">배치됨</span><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"></path></svg></button><button type="button" class="field-chip  " data-palette="spec" draggable="true" title="선택한 셀을 규격 / 재질(으)로 지정" disabled=""><span>규격 / 재질</span></button><button type="button" class="field-chip used " data-palette="origin" draggable="true" title="선택한 셀을 원산지(으)로 지정" disabled=""><span>원산지</span><span class="sr-only">배치됨</span><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"></path></svg></button><button type="button" class="field-chip used " data-palette="age" draggable="true" title="선택한 셀을 사용 연령(으)로 지정" disabled=""><span>사용 연령</span><span class="sr-only">배치됨</span><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"></path></svg></button><button type="button" class="field-chip  " data-palette="kc" draggable="true" title="선택한 셀을 KC 번호(으)로 지정" disabled=""><span>KC 번호</span></button><button type="button" class="field-chip used " data-palette="caution" draggable="true" title="선택한 셀을 주의사항(으)로 지정" disabled=""><span>주의사항</span><span class="sr-only">배치됨</span><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"></path></svg></button><button type="button" class="field-chip  " data-palette="label_copy" draggable="true" title="선택한 셀을 추가 문구(으)로 지정" disabled=""><span>추가 문구</span></button><button type="button" class="field-chip  " data-palette="static" draggable="true" title="선택한 셀을 고정 문구(으)로 지정" disabled=""><span>고정 문구</span></button><button type="button" class="field-chip  empty" data-palette="empty" draggable="true" title="선택한 셀을 빈 셀로 비우기" disabled=""><span>빈 셀</span></button></div>
+    <p class="palette-missing"><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4 2.5 20h19z"></path><path d="M12 10v4M12 17h.01"></path></svg><span>라벨에 없는 항목: SKU, 규격 / 재질</span></p>
+    <p class="studio-hint">KC 대상 상품에 쓰려면 KC 번호 항목이 필요합니다.</p>
+  </section></div></aside>
+      <section class="studio-center" aria-label="라벨 캔버스">
+
+        <div class="studio-toolbar"><div class="grid-toolbar" role="toolbar" aria-label="격자 편집"><button type="button" class="tool" data-grid-add="rows" aria-label="아래에 행 추가" title="아래에 행 추가" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="10" rx="1.5"></rect><path d="M12 16v6M9 19h6"></path></svg><span>행 추가</span></button><button type="button" class="tool" data-grid-add="cols" aria-label="오른쪽에 열 추가" title="오른쪽에 열 추가" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="10" height="18" rx="1.5"></rect><path d="M16 12h6M19 9v6"></path></svg><span>열 추가</span></button><button type="button" class="tool" data-grid-remove="rows" aria-label="마지막 행 삭제" title="마지막 행 삭제" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="10" rx="1.5"></rect><path d="M9 19h6"></path></svg><span>행 삭제</span></button><button type="button" class="tool" data-grid-remove="cols" aria-label="마지막 열 삭제" title="마지막 열 삭제" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="10" height="18" rx="1.5"></rect><path d="M16 12h6"></path></svg><span>열 삭제</span></button><span class="tool-sep" aria-hidden="true"></span><button type="button" class="tool" id="templates-grid-merge" aria-label="선택 셀 병합" title="선택 셀 병합" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><path d="M6 12h4M8.5 10 10 12l-1.5 2M18 12h-4M15.5 10 14 12l1.5 2"></path></svg><span>병합</span></button><button type="button" class="tool" id="templates-grid-split" aria-label="셀 분할" title="셀 분할" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><path d="M12 5v14"></path></svg><span>분할</span></button></div>
+    <div class="view-tools" role="group" aria-label="보기">
+      <button type="button" class="tool " id="templates-toggle-field-names" aria-pressed="false" aria-label="항목 이름 표시" title="예시 값 대신 항목 이름 표시" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"></path></svg><span>항목 이름</span></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" data-zoom="out" aria-label="축소" title="축소 (Ctrl+휠)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"></path></svg></button>
+      <output id="templates-zoom-value" aria-live="polite">185%</output>
+      <button type="button" class="icon-btn" data-zoom="in" aria-label="확대" title="확대 (Ctrl+휠)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg></button>
+      <button type="button" class="tool active" data-zoom="fit" aria-pressed="true" aria-label="화면에 맞춤" title="화면에 맞춤" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg><span>맞춤</span></button>
+    </div>
+  </div>
+        <div class="studio-pasteboard" id="templates-studio-pasteboard"><div class="artboard" id="templates-artboard" style="--w: 90; --h: 52; --pt: 9; --mm: 6.977777777777778;">
+    <div class="ruler-corner" aria-hidden="true">mm</div>
+    <div class="ruler ruler-x" aria-hidden="true"><span class="tick major" style="--at:0"><i>0</i></span><span class="tick " style="--at:5"></span><span class="tick major" style="--at:10"><i>10</i></span><span class="tick " style="--at:15"></span><span class="tick major" style="--at:20"><i>20</i></span><span class="tick " style="--at:25"></span><span class="tick major" style="--at:30"><i>30</i></span><span class="tick " style="--at:35"></span><span class="tick major" style="--at:40"><i>40</i></span><span class="tick " style="--at:45"></span><span class="tick major" style="--at:50"><i>50</i></span><span class="tick " style="--at:55"></span><span class="tick major" style="--at:60"><i>60</i></span><span class="tick " style="--at:65"></span><span class="tick major" style="--at:70"><i>70</i></span><span class="tick " style="--at:75"></span><span class="tick major" style="--at:80"><i>80</i></span><span class="tick " style="--at:85"></span><span class="tick major" style="--at:90"><i>90</i></span></div>
+    <div class="ruler ruler-y" aria-hidden="true"><span class="tick major" style="--at:0"><i>0</i></span><span class="tick " style="--at:5"></span><span class="tick major" style="--at:10"><i>10</i></span><span class="tick " style="--at:15"></span><span class="tick major" style="--at:20"><i>20</i></span><span class="tick " style="--at:25"></span><span class="tick major" style="--at:30"><i>30</i></span><span class="tick " style="--at:35"></span><span class="tick major" style="--at:40"><i>40</i></span><span class="tick " style="--at:45"></span><span class="tick major" style="--at:50"><i>50</i></span></div>
+    <div class="label-stage"><div class="grid-preview" style="grid-template-columns:minmax(0,30fr) minmax(0,30fr) minmax(0,30fr);grid-template-rows:minmax(0,17.4fr) minmax(0,17.3fr) minmax(0,17.3fr)"><button type="button" class="grid-cell  selected " data-grid-cell="0" aria-pressed="true" aria-label="1행 1열 상품명" style="grid-row:1 / span 1;grid-column:1 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">베어 키링</span></button><button type="button" class="grid-cell empty-cell  " data-grid-cell="1" aria-pressed="false" aria-label="1행 2열 빈 셀" style="grid-row:1 / span 1;grid-column:2 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">빈 셀</span></button><button type="button" class="grid-cell empty-cell  " data-grid-cell="2" aria-pressed="false" aria-label="1행 3열 빈 셀" style="grid-row:1 / span 1;grid-column:3 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">빈 셀</span></button><button type="button" class="grid-cell   " data-grid-cell="3" aria-pressed="false" aria-label="2행 1열 원산지" style="grid-row:2 / span 1;grid-column:1 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">원산지: 대한민국</span></button><button type="button" class="grid-cell   " data-grid-cell="4" aria-pressed="false" aria-label="2행 2열 사용 연령" style="grid-row:2 / span 1;grid-column:2 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">연령: 성인</span></button><button type="button" class="grid-cell   " data-grid-cell="5" aria-pressed="false" aria-label="2행 3열 가격" style="grid-row:2 / span 1;grid-column:3 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">5,000원</span></button><button type="button" class="grid-cell   " data-grid-cell="6" aria-pressed="false" aria-label="3행 1열 주의사항" style="grid-row:3 / span 1;grid-column:1 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">주의: 화기 주의</span></button><button type="button" class="grid-cell empty-cell  " data-grid-cell="7" aria-pressed="false" aria-label="3행 2열 빈 셀" style="grid-row:3 / span 1;grid-column:2 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">빈 셀</span></button><button type="button" class="grid-cell empty-cell  " data-grid-cell="8" aria-pressed="false" aria-label="3행 3열 빈 셀" style="grid-row:3 / span 1;grid-column:3 / span 1;text-align:left;justify-content:flex-start;" disabled=""><span class="cell-text">빈 셀</span></button><button type="button" class="grid-boundary grid-boundary-cols " data-grid-boundary="cols" data-boundary-index="0" data-segment-start="0" data-segment-end="3" style="left:33.33333333333333%;top:0%;height:100%;bottom:auto" aria-label="열 1 내부 경계선 조절" title="끌어서 인접 칸 크기 조절" disabled=""></button><button type="button" class="grid-boundary grid-boundary-cols " data-grid-boundary="cols" data-boundary-index="1" data-segment-start="0" data-segment-end="3" style="left:66.66666666666666%;top:0%;height:100%;bottom:auto" aria-label="열 2 내부 경계선 조절" title="끌어서 인접 칸 크기 조절" disabled=""></button><button type="button" class="grid-boundary grid-boundary-cols grid-boundary-outer" data-grid-boundary="cols" data-boundary-index="2" data-segment-start="0" data-segment-end="3" data-grid-outer="true" style="left:100%;top:0%;height:100%;bottom:auto" aria-label="열 3 바깥 경계선 조절" title="끌어서 라벨 크기 조절" disabled=""></button><button type="button" class="grid-boundary grid-boundary-rows " data-grid-boundary="rows" data-boundary-index="0" data-segment-start="0" data-segment-end="3" style="top:33.46153846153846%;left:0%;width:100%;right:auto" aria-label="행 1 내부 경계선 조절" title="끌어서 인접 칸 크기 조절" disabled=""></button><button type="button" class="grid-boundary grid-boundary-rows " data-grid-boundary="rows" data-boundary-index="1" data-segment-start="0" data-segment-end="3" style="top:66.73076923076924%;left:0%;width:100%;right:auto" aria-label="행 2 내부 경계선 조절" title="끌어서 인접 칸 크기 조절" disabled=""></button><button type="button" class="grid-boundary grid-boundary-rows grid-boundary-outer" data-grid-boundary="rows" data-boundary-index="2" data-segment-start="0" data-segment-end="3" data-grid-outer="true" style="top:100%;left:0%;width:100%;right:auto" aria-label="행 3 바깥 경계선 조절" title="끌어서 라벨 크기 조절" disabled=""></button></div></div>
+  </div></div>
+        <div class="studio-tip"><span><kbd>Shift</kbd>를 누른 채 다른 셀을 클릭하면 범위가 선택됩니다.</span><button type="button" id="templates-dismiss-tip" disabled="">닫기</button></div>
+        <details class="studio-preview" aria-label="PDF 미리보기">
+    <summary>PDF 미리보기 <span class="preview-state" id="templates-preview-state" role="status">갱신 중</span></summary>
+    <div class="preview-head">
+      <div class="segmented small" role="radiogroup" aria-label="미리보기 범위">
+        <label><input type="radio" name="preview_view" value="label" checked="" disabled="">라벨 1장</label>
+        <label><input type="radio" name="preview_view" value="sheet" disabled="">A4 배치</label>
+      </div>
+      <label class="preview-sample"><span>예시 상품</span><select id="templates-preview-sample" disabled=""><option value="0" selected="">베어 키링</option><option value="1">덕 키링</option><option value="2">캔버스 파우치</option></select></label>
+      <button type="button" class="icon-btn" id="templates-preview-refresh" aria-label="미리보기 새로 고침" title="새로 고침" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg></button>
+      <button type="button" class="icon-btn" id="templates-preview-open" aria-label="PDF 새 창에서 열기" title="PDF 새 창에서 열기" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
+    </div>
+    <div class="preview-body" id="templates-preview-body"><div class="preview-sheet label loading "><div class="preview-placeholder">PDF를 그리고 있습니다.</div></div>
+    <div class="preview-notes"><p class="preview-meta">저장 전 변경도 반영됩니다. 글자가 넘친 곳은 빨간색으로 표시됩니다.</p></div></div>
+  </details>
+      </section>
+      <aside class="studio-right" aria-label="속성"><section class="inspector-section" id="templates-inspector-selection">
+    <div class="inspector-title"><h3>셀 속성</h3><span>1행 1열</span></div>
+    <div class="inspector-grid two"><label class="num-field"><span>열 너비</span><input type="number" min="1" step="0.1" value="30.0" data-grid-axis="cols" data-grid-axis-index="0" disabled=""><em>mm</em></label><label class="num-field"><span>행 높이</span><input type="number" min="1" step="0.1" value="17.4" data-grid-axis="rows" data-grid-axis-index="0" disabled=""><em>mm</em></label></div>
+    <p class="inspector-note">인접한 칸과 함께 조절됩니다. 최소 1mm</p>
+    <label class="ins-field">표시 항목<select data-grid-field="key" disabled=""><option value="empty">빈 셀</option><option value="name" selected="">상품명</option><option value="sku">SKU</option><option value="price_krw">가격</option><option value="spec">규격 / 재질</option><option value="origin">원산지</option><option value="age">사용 연령</option><option value="kc">KC 번호</option><option value="caution">주의사항</option><option value="label_copy">추가 문구</option><option value="static">고정 문구</option></select></label>
+    <label class="ins-field">앞 문구<input data-grid-field="label" value="" maxlength="80" placeholder="예: 원산지: " disabled=""></label>
+    <label class="ins-field">고정 문구<input data-grid-field="text" value="" maxlength="200" disabled=""></label>
+    <div class="ins-row"><span>정렬</span><div class="segmented icons" role="radiogroup" aria-label="정렬"><label title="왼쪽 정렬"><input type="radio" name="cell-align" value="left" data-grid-field="align" checked="" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h10M4 18h13"></path></svg><span class="sr-only">왼쪽</span></label><label title="가운데 정렬"><input type="radio" name="cell-align" value="center" data-grid-field="align" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M5.5 18h13"></path></svg><span class="sr-only">가운데</span></label><label title="오른쪽 정렬"><input type="radio" name="cell-align" value="right" data-grid-field="align" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M10 12h10M7 18h13"></path></svg><span class="sr-only">오른쪽</span></label></div></div>
+    <label class="num-field" for="templates-cell-font"><span>글자 크기</span><input id="templates-cell-font" type="number" min="1" max="18" step="0.1" placeholder="기본 9" value="" data-grid-field="font_size" disabled=""><em>pt</em></label>
+    <div class="ins-actions"><button type="button" class="btn" data-clear-cells="" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 20-4-4 10-10 7 7-7 7z"></path><path d="M7 20h13M9.5 9.5l7 7"></path></svg>비우기</button></div>
+    <div class="ins-actions">
+      <button type="button" class="btn" id="templates-copy-item" aria-keyshortcuts="Control+c Meta+c" title="복사 (Ctrl+C)" disabled=""><svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>복사</button>
+      <button type="button" class="btn" id="templates-paste-item" aria-keyshortcuts="Control+v Meta+v" title="붙여넣기 (Ctrl+V)" disabled="">붙여넣기</button>
+    </div>
+  </section><section class="inspector-section"><h3>라벨 규격</h3>
+    <div class="inspector-grid three"><label class="num-field" for="templates-tpl-width"><span>가로</span><input id="templates-tpl-width" name="width" type="number" min="0.1" max="190" step="0.1" required="" value="90.0" disabled=""><em>mm</em></label><label class="num-field" for="templates-tpl-height"><span>세로</span><input id="templates-tpl-height" name="height" type="number" min="0.1" max="130" step="0.1" required="" value="52.0" disabled=""><em>mm</em></label><label class="num-field" for="templates-tpl-font_size"><span>전체 글자</span><input id="templates-tpl-font_size" name="font_size" type="number" min="1" max="18" step="0.1" required="" value="9" disabled=""><em>pt</em></label></div>
+    <p id="templates-sheet-capacity" class="inspector-note">A4 한 장에 10장</p></section></aside>
+    </div>
+  </form></div></div></details><footer><a href="https://www.flaticon.com/uicons">아이콘 제공 Flaticon UIcons</a></footer></main></body></html>
