@@ -29,7 +29,7 @@ http://127.0.0.1:8088 에 접속합니다. 서버를 종료해도 PostgreSQL의 
 
 ```bash
 cd label-ax-demo
-../korean-pdf-demo/.venv/bin/python -m unittest discover -s tests/backend -v
+(cd backend && ../../korean-pdf-demo/.venv/bin/python -m unittest discover -s tests -t . -v)
 ```
 
 작업 공간과 템플릿은 사용자별로 분리됩니다. 템플릿은 공유함을 통해 24시간 동안 복사해 가져올 수 있습니다. 작업 이력에는 로그인한 계정을 기록하며, 관리자는 계정을 관리합니다. KC 인증 유효성이나 법정 표시사항은 자동 판단하지 않습니다. 인쇄용 PDF를 실제 라벨지에 사용하기 전에 담당자가 표시사항과 출력 크기를 확인해야 합니다.

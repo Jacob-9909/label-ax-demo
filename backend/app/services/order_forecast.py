@@ -8,7 +8,7 @@ from statistics import linear_regression, mean
 import numpy as np
 from openpyxl import load_workbook
 
-from .excel_import import ExcelError, cell_text, check_xlsx_size, csv_rows, norm
+from app.services.excel_import import ExcelError, cell_text, check_xlsx_size, csv_rows, norm
 
 MAX_ROWS = 20_000
 MAX_UPLOAD = 2 * 1024 * 1024

@@ -1,9 +1,10 @@
 """RapidOCR for the label demo, with a pinned PP-OCRv6 detector."""
 from functools import lru_cache
 import hashlib
-from .paths import MODELS
+from app.core import vendor  # noqa: F401  (puts korean-pdf-demo on sys.path)
+from app.core.paths import MODELS
 
-from backend.ocr_engine import recognize_image as _recognize_image
+from backend.ocr_engine import recognize_image as _recognize_image  # noqa: E402
 
 
 @lru_cache(maxsize=1)

@@ -4,8 +4,8 @@ import unittest
 
 from openpyxl import Workbook
 
-from label_workspace.excel_import import ExcelError
-from label_workspace.order_forecast import WEEK, forecast, read_history
+from app.services.excel_import import ExcelError
+from app.services.order_forecast import WEEK, forecast, read_history
 
 
 class OrderForecastTest(unittest.TestCase):

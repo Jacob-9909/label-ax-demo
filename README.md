@@ -28,21 +28,23 @@ http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p
 
 | 경로 | 내용 |
 | --- | --- |
-| `label_workspace/` | FastAPI 진입점, 계정과 DB 접근, 상품 가져오기, PDF 생성, 발주량 예측 |
+| `backend/app/api/routes/` | 기능별 API 라우터 (계정, 작업 공간, 가져오기, 템플릿, 인쇄, 개선 요청, 관리자) |
+| `backend/app/services/` | 상품 가져오기, PDF 생성, OCR, 엑셀, 디자인 분석, 발주량 예측 |
+| `backend/app/core/`, `db/`, `schemas/` | 인증 미들웨어와 이벤트, DB 접근과 스키마, 요청 모델 |
+| `backend/tests/` | PDF, 계정 권한, 발주량 예측 테스트 |
 | `web/pages/` | 작업실, 이용 가이드, 계정, 개선 요청 HTML |
 | `web/static/` | 브라우저 스크립트, 스타일시트, 아이콘 |
-| `tests/backend/` | PDF, 계정 권한, 발주량 예측 테스트 |
 | `tests/frontend/` | 격자와 자유 배치 테스트, Playwright 작업 흐름 테스트 |
 | `models/` | OCR 탐지 모델 다운로드와 라이선스 |
 | `examples/` | 서버 없이 열 수 있는 데모 |
 | `docs/` | 상세 사용법과 운영 참고 사항 |
 
-루트의 `start.sh`가 `label_workspace.server:app`을 실행합니다. 기존 페이지와 API 주소로 접속할 수 있습니다.
+루트의 `start.sh`가 `backend/`에서 `app.main:app`을 실행합니다. 기존 페이지와 API 주소로 접속할 수 있습니다.
 
 ## 테스트
 
 ```bash
-../korean-pdf-demo/.venv/bin/python -m unittest discover -s tests/backend -v
+(cd backend && ../../korean-pdf-demo/.venv/bin/python -m unittest discover -s tests -t . -v)
 node tests/frontend/test_grid.js
 node tests/frontend/test_geometry.js
 node tests/frontend/test_editor.cjs   # Playwright Chromium 필요

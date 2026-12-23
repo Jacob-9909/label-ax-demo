@@ -9,22 +9,26 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from label_workspace import server
+from app import main
+from app.db import database as db
+from app.db import schema as db_schema
+from app.services import samples
+from app.services import tickets as ticket_service
 
 
 class AccountTest(unittest.TestCase):
     def test_account_lifecycle_and_template_permissions(self):
         schema = 'test_accounts_' + secrets.token_hex(8)
-        server.sql(f'CREATE SCHEMA {schema};')
-        self.addCleanup(server.sql, f'DROP SCHEMA {schema} CASCADE;')
+        db.sql(f'CREATE SCHEMA {schema};')
+        self.addCleanup(db.sql, f'DROP SCHEMA {schema} CASCADE;')
         with patch.dict(os.environ, PGOPTIONS=f'-c search_path={schema}'):
-            server.init_db()
-            server.init_db()
+            db_schema.init_db()
+            db_schema.init_db()
             self.check_permissions()
 
     def check_permissions(self):
         def browser():
-            return TestClient(server.app, base_url='http://127.0.0.1', client=('127.0.0.1', 4000))
+            return TestClient(main.app, base_url='http://127.0.0.1', client=('127.0.0.1', 4000))
 
         admin, member = browser(), browser()
         owner = dict(username='owner', password=secrets.token_urlsafe(16))
@@ -68,7 +72,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(admin.delete(ticket_path).status_code, 200)
         self.assertEqual(member.get('/api/tickets').json(), [])
         self.assertEqual(admin.delete(ticket_path).status_code, 404)
-        self.assertEqual(server.sql("SELECT count(*) FROM label_events WHERE event='ticket_delete' AND status=200;"), '1')
+        self.assertEqual(db.sql("SELECT count(*) FROM label_events WHERE event='ticket_delete' AND status=200;"), '1')
         img = io.BytesIO()
         Image.new('RGB', (48, 24), 'white').save(img, 'PNG')
         report = {'kind':'bug', 'title':'캡처 첨부', 'description':'이미지를 확인해 주세요.'}
@@ -84,7 +88,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(screenshot.content, img.getvalue())
         invalid = base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg"/>').decode()
         self.assertEqual(member.post('/api/tickets', json={**report, 'screenshot':invalid}).status_code, 422)
-        oversize = base64.b64encode(b'x' * (server.MAX_TICKET_IMAGE + 1)).decode()
+        oversize = base64.b64encode(b'x' * (ticket_service.MAX_TICKET_IMAGE + 1)).decode()
         self.assertEqual(member.post('/api/tickets', json={**report, 'screenshot':oversize}).status_code, 413)
         self.assertEqual(admin.delete(attached_path).status_code, 200)
         self.assertEqual(admin.get(attached_path + '/screenshot').status_code, 404)
@@ -106,11 +110,11 @@ class AccountTest(unittest.TestCase):
             {'sku':'A', 'weeks':8, 'method':'trend', 'quantity':80, 'mae':0.0}]})
         duplicate = history + '\n2026-02-23,A,70'
         self.assertEqual(admin.post('/api/order-forecast', files={'file': ('orders.csv', duplicate.encode())}).status_code, 400)
-        uploaded=admin.post('/api/import?revision=1',files={'file':('sample.pdf',server.sample_pdf(),'application/pdf')})
+        uploaded=admin.post('/api/import?revision=1',files={'file':('sample.pdf',samples.sample_pdf(),'application/pdf')})
         self.assertEqual(uploaded.status_code,200,uploaded.text)
         self.assertEqual(admin.get('/api/source.pdf?index=0').status_code,200)
         self.assertEqual(member.get('/api/source.pdf?index=0').status_code,404)
-        self.assertEqual(server.sql("SELECT count(*) FROM label_workspace WHERE source_pdf IS NOT NULL;"), '0')
+        self.assertEqual(db.sql("SELECT count(*) FROM label_workspace WHERE source_pdf IS NOT NULL;"), '0')
         revision = uploaded.json()['revision']
         for endpoint, extra in [('preview', {'index':0}), ('preflight', {'indices':[0]}), ('render', {'index':0})]:
             self.assertEqual(admin.post('/api/'+endpoint, json={'revision':revision-1,**extra}).status_code, 409)
@@ -126,7 +130,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(admin.delete(f"/api/shares/{share['id']}").status_code,404)
         self.assertEqual(member.delete(f"/api/shares/{share['id']}").status_code,200)
         expiring=member.post(path+'/share').json()
-        server.sql(f"UPDATE label_template_shares SET expires_at=now()-interval '1 second' WHERE id={expiring['id']};")
+        db.sql(f"UPDATE label_template_shares SET expires_at=now()-interval '1 second' WHERE id={expiring['id']};")
         self.assertEqual(admin.post(f"/api/shares/{expiring['id']}/import").status_code,404)
         self.assertEqual(admin.post(f"/api/shares/{share['id']}/import").status_code,404)
         self.assertEqual(member.delete(path+'?revision=0').status_code,200)
@@ -177,7 +181,7 @@ class AccountTest(unittest.TestCase):
         self.assertTrue(all(row['month'] >= row['week'] for row in usage['recent_mix']))
         self.assertEqual(usage['calls'], sum(row['calls'] for row in usage['features']))
         self.assertEqual(usage['failed'], sum(row['failed'] for row in usage['daily']))
-        self.assertEqual(usage['labels'], int(server.sql("SELECT sum((details->>'labels')::int) FROM label_history WHERE kind='print';")))
+        self.assertEqual(usage['labels'], int(db.sql("SELECT sum((details->>'labels')::int) FROM label_history WHERE kind='print';")))
         self.assertFalse({'login','logout','setup'} & {row['event'] for row in usage['features']})
         self.assertTrue(any(row['username']=='editor' for row in usage['users']))
         self.assertTrue(any(row['event']=='pdf_preflight' for row in usage['features']))
@@ -201,7 +205,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(usage['untracked_labels'], 0)
         self.assertEqual(sum(row['calls'] for row in scoped['hourly']), scoped['calls'])
         self.assertTrue(all(row['username']=='editor' for row in scoped['errors']))
-        server.sql(f"""INSERT INTO label_events(recorded_at,user_id,event,target,status,duration_ms) VALUES
+        db.sql(f"""INSERT INTO label_events(recorded_at,user_id,event,target,status,duration_ms) VALUES
             (now()-interval '8 days',{uid},'pdf_create','/api/render',200,100),
             (now(),{uid},'api_error','/api/test',503,789);""")
         metrics = admin.get(f'/api/admin/usage?days=7&user_id={uid}').json()
@@ -215,7 +219,7 @@ class AccountTest(unittest.TestCase):
         error = next(row for row in metrics['features'] if row['event']=='api_error')
         self.assertEqual((error['p95'],error['server_errors']), (789,1))
         self.assertIsNone(admin.get('/api/admin/usage?days=90').json()['previous'])
-        server.sql(f"""INSERT INTO label_history(kind,recorded_at,actor_id,details)
+        db.sql(f"""INSERT INTO label_history(kind,recorded_at,actor_id,details)
             VALUES ('print',now()-interval '180 days',{uid},'{{"labels":7}}'),
                    ('print',now()-interval '400 days',{uid},'{{"labels":9}}');""")
         week = admin.get(f'/api/admin/usage?days=7&user_id={uid}').json()
@@ -227,7 +231,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(week['labels'], 0)
         self.assertFalse(any(row['labels'] for row in empty['label_calendar']))
 
-        server.sql("INSERT INTO label_events(recorded_at,event,target) VALUES (now()-interval '91 days','login','/api/login');")
+        db.sql("INSERT INTO label_events(recorded_at,event,target) VALUES (now()-interval '91 days','login','/api/login');")
         self.assertEqual(member.post('/api/events', json={'screen':'review'}).status_code, 405)
         self.assertEqual(member.post('/api/logout').status_code, 204)
         events = admin.get('/api/events').json()
@@ -235,5 +239,5 @@ class AccountTest(unittest.TestCase):
         self.assertTrue(any(e['event']=='login' and e['status']==200 and e['user_id']==uid for e in events))
         self.assertTrue(any(e['event']=='logout' and e['user_id']==uid for e in events))
         self.assertFalse(any(e['event']=='screen_view' for e in events))
-        self.assertEqual(server.sql("SELECT count(*) FROM label_events WHERE recorded_at < now()-interval '90 days';"), '0')
+        self.assertEqual(db.sql("SELECT count(*) FROM label_events WHERE recorded_at < now()-interval '90 days';"), '0')
         self.assertTrue(all(e['duration_ms'] is not None for e in events if e['event']=='login'))

@@ -1,0 +1,12 @@
+# Direct dependencies of the label workspace API. The OCR engine (rapidocr, onnxruntime)
+# comes from ../korean-pdf-demo/requirements.txt, whose virtualenv runs this backend.
+fastapi==0.121.3
+uvicorn==0.38.0
+pydantic==2.14.4
+python-multipart==0.0.22
+PyMuPDF==1.26.6
+numpy==2.5.5
+pillow==12.0.0
+openpyxl==3.1.5
+# Tests
+httpx==0.28.1

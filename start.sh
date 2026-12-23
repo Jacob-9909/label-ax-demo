@@ -19,4 +19,5 @@ if [ ! -f models/PP-OCRv6_det_small.onnx ]; then
   "$python" models/download_model.py
 fi
 echo '라벨 작업실: http://127.0.0.1:8088'
-exec "$python" -m uvicorn label_workspace.server:app --host 127.0.0.1 --port 8088
+cd backend
+exec "$python" -m uvicorn app.main:app --host 127.0.0.1 --port 8088
