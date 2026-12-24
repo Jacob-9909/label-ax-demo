@@ -6,7 +6,7 @@ if [ ! -x "$python" ]; then
   echo '먼저 korean-pdf-demo의 Python 환경을 준비하세요. README.md를 참고하세요.' >&2
   exit 1
 fi
-podman-compose -p ax-label -f compose.yaml up -d
+podman-compose -p ax-label -f compose.yaml up -d postgres
 for attempt in $(seq 1 60); do
   if PGPASSWORD=labels_demo pg_isready -h 127.0.0.1 -p 55433 -U labels -d labels >/dev/null 2>&1; then break; fi
   sleep 1
@@ -15,7 +15,7 @@ if ! PGPASSWORD=labels_demo pg_isready -h 127.0.0.1 -p 55433 -U labels -d labels
   echo 'PostgreSQL이 준비되지 않았습니다. podman-compose 로그를 확인하세요.' >&2
   exit 1
 fi
-if [ ! -f models/PP-OCRv6_det_small.onnx ]; then
+if [ ! -f models/PP-OCRv6_det_small.onnx ] || [ ! -f models/korean_PP-OCRv5_rec_mobile.onnx ]; then
   "$python" models/download_model.py
 fi
 # Build the React app when it is missing or older than its sources.

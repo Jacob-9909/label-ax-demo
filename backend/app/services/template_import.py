@@ -378,7 +378,7 @@ def sample_design(kind):
         rows = [((2, 2, 88, 11), '윈터 베어 아크릴 키링', 11), ((2, 14, 44, 21), '원산지: 대한민국', 8), ((47, 14, 88, 21), '사용 연령: 14세 이상', 8),
                 ((2, 24, 44, 31), '재질: 아크릴, 스틸', 8), ((47, 24, 88, 31), '12,000원', 10, 2), ((2, 34, 88, 41), '주의: 화기 주의, 보호 필름 제거 후 사용', 8),
                 ((2, 44, 44, 51), '품번: GD-2601-KR', 7), ((47, 44, 88, 51), '제조: 굿즈컴퍼니', 7)]
-    from backend.pdf_engine import font_path  # same Korean font as the print output
+    from app.core.vendor import font_path  # same Korean font as the print output
     page.insert_font(fontname='korean', fontfile=str(font_path()))
     for spec in rows:
         (x0, y0, x1, y1), text, size = spec[:3]

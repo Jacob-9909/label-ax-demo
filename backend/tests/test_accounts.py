@@ -320,3 +320,21 @@ class AccountTest(unittest.TestCase):
         self.assertFalse(any(e['event']=='screen_view' for e in events))
         self.assertEqual(db.sql("SELECT count(*) FROM label_events WHERE recorded_at < now()-interval '90 days';"), '0')
         self.assertTrue(all(e['duration_ms'] is not None for e in events if e['event']=='login'))
+
+    def test_bootstrap_admin_and_remote_setup(self):
+        schema = 'test_bootstrap_' + secrets.token_hex(8)
+        db.sql(f'CREATE SCHEMA {schema};')
+        self.addCleanup(db.sql, f'DROP SCHEMA {schema} CASCADE;')
+        owner = dict(username='vm_admin', password=secrets.token_urlsafe(16))
+        with patch.dict(os.environ, {'PGOPTIONS': f'-c search_path={schema}'}):
+            db_schema.init_db()
+            remote = TestClient(main.app, base_url='http://labels.internal', client=('10.0.0.5', 4000))
+            with patch.dict(os.environ, {'LABEL_ALLOW_REMOTE_SETUP': 'false'}):
+                self.assertEqual(remote.post('/api/setup', json=owner).status_code, 403)
+            with patch.dict(os.environ, {'LABEL_INIT_ADMIN_USER': owner['username'], 'LABEL_INIT_ADMIN_PASSWORD': owner['password']}):
+                main.bootstrap_initial_admin()
+                main.bootstrap_initial_admin()
+            self.assertEqual(db.sql('SELECT count(*) FROM label_users WHERE is_admin;'), '1')
+            self.assertEqual(remote.post('/api/login', json=owner).status_code, 200)
+            with patch.dict(os.environ, {'LABEL_ALLOW_REMOTE_SETUP': 'true'}):
+                self.assertEqual(remote.post('/api/setup', json=owner).status_code, 409)

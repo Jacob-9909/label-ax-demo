@@ -27,6 +27,29 @@ PDF와 OCR 처리는 옆 폴더 `korean-pdf-demo`의 PyMuPDF 및 RapidOCR 엔진
 
 http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p ax-label -f compose.yaml down`으로 끕니다. `down -v`는 데이터를 지우므로 쓰지 마세요.
 
+## Docker Compose 배포 (사내 VM 데모)
+
+사내 VM 1대에서 앱과 PostgreSQL을 함께 띄우려면 저장소 루트에서 `.env`를 먼저 만듭니다. 이미지 빌드 시 React 화면, OCR 실행 패키지, 한글 폰트(`fonts-nanum`), PP-OCRv6 탐지 및 PP-OCRv5 한글 인식 모델이 모두 이미지 안에 포함되므로 옆 폴더 `../korean-pdf-demo`가 필요 없습니다.
+
+```bash
+cp .env.example .env
+# .env에서 POSTGRES_PASSWORD와 LABEL_INIT_ADMIN_PASSWORD를 반드시 변경하세요.
+docker compose up -d --build
+curl -fsS http://127.0.0.1:8088/api/health
+```
+
+상태와 로그 확인:
+
+```bash
+docker compose ps
+docker compose logs -f app
+```
+
+- PostgreSQL 포트는 VM의 `127.0.0.1:55433`에만 바인딩됩니다.
+- `LABEL_INIT_ADMIN_USER`와 `LABEL_INIT_ADMIN_PASSWORD`는 `label_users` 테이블이 비어 있을 때만 첫 관리자 계정을 한 번 만듭니다. 이후에는 무시됩니다.
+- 폐쇄망 VM으로 옮길 때는 빌드 가능한 장비에서 `docker save`로 이미지를 묶은 뒤 VM에서 `docker load`로 불러와 `docker compose up -d --no-build`로 실행합니다.
+- 백업은 `docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql` 형태로 남기고, 볼륨이 지워지는 `docker compose down -v`는 사용하지 마세요.
+
 ## 작업 흐름
 
 1. **상품 준비**에서 PDF, 엑셀 또는 CSV를 가져옵니다. 엑셀과 CSV는 열 매핑을 확인한 뒤 가져오세요. 같은 목록에서 상품 정보를 검토하고, 인보이스 수량과 라벨 수량을 조정해 저장합니다.

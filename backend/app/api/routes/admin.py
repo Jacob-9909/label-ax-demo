@@ -15,8 +15,20 @@ router = APIRouter()
 
 
 def dependency_checks(db_ok: bool, db_latency_ms: int | None):
-    ocr_path = paths.MODELS / 'PP-OCRv6_det_small.onnx'
-    ocr_ok = ocr_path.is_file() and ocr_path.stat().st_size > 0
+    det_path = paths.MODELS / 'PP-OCRv6_det_small.onnx'
+    rec_primary = paths.MODELS / 'korean_PP-OCRv5_rec_mobile.onnx'
+    rec_path = rec_primary if rec_primary.is_file() else paths.PDF_DEMO / 'models' / 'korean_PP-OCRv5_rec_mobile.onnx'
+    det_ok = det_path.is_file() and det_path.stat().st_size > 0
+    rec_ok = rec_path.is_file() and rec_path.stat().st_size > 0
+    ocr_ok = det_ok and rec_ok
+    if ocr_ok:
+        ocr_detail = 'PP-OCRv6 탐지 및 PP-OCRv5 한글 인식 모델 확인됨'
+    elif not det_ok and not rec_ok:
+        ocr_detail = 'OCR 모델 파일(det, rec)이 없습니다.'
+    elif not det_ok:
+        ocr_detail = 'PP-OCRv6_det_small.onnx 파일이 없습니다.'
+    else:
+        ocr_detail = 'korean_PP-OCRv5_rec_mobile.onnx 파일이 없습니다.'
     try:
         font = font_path()
         font_ok = font.is_file() and font.stat().st_size > 0
@@ -35,7 +47,7 @@ def dependency_checks(db_ok: bool, db_latency_ms: int | None):
             'id': 'ocr_model',
             'label': 'OCR 탐지 모델',
             'ok': ocr_ok,
-            'detail': 'PP-OCRv6 모델 파일 확인됨' if ocr_ok else 'PP-OCRv6_det_small.onnx 파일이 없습니다.',
+            'detail': ocr_detail,
         },
         {
             'id': 'pdf_font',

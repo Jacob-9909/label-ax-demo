@@ -1,4 +1,6 @@
 """The React app (frontend/dist) and the few static files served outside it."""
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
@@ -6,6 +8,10 @@ from app.core import paths
 from app.core.security import admin_only
 
 router = APIRouter()
+
+
+def _first_existing(*candidates: Path) -> Path | None:
+    return next((path for path in candidates if path.is_file()), None)
 
 # Client-side routes. The authentication middleware protects workspace routes.
 APP_ROUTES = ('/', '/products', '/labels', '/templates', '/tickets', '/guide', '/account', '/login')
@@ -47,9 +53,22 @@ def favicon():
 
 @router.get('/DemoHangul.woff2', include_in_schema=False)
 def webfont():
-    return FileResponse(paths.PDF_DEMO / 'assets/DemoHangul.woff2', media_type='font/woff2')
+    file = _first_existing(
+        paths.PROJECT_ROOT / 'assets/DemoHangul.woff2',
+        paths.PDF_DEMO / 'assets/DemoHangul.woff2',
+    )
+    if file is None:
+        raise HTTPException(404, '웹폰트 파일을 찾을 수 없습니다.')
+    return FileResponse(file, media_type='font/woff2')
 
 
 @router.get('/FONT-LICENSE.txt', include_in_schema=False)
 def font_license():
-    return FileResponse(paths.PDF_DEMO / 'assets/FONT-LICENSE.txt', media_type='text/plain')
+    file = _first_existing(
+        paths.PROJECT_ROOT / 'assets/FONT-LICENSE.txt',
+        Path('/usr/share/doc/fonts-nanum/copyright'),
+        paths.PDF_DEMO / 'assets/FONT-LICENSE.txt',
+    )
+    if file is None:
+        raise HTTPException(404, '폰트 라이선스 파일을 찾을 수 없습니다.')
+    return FileResponse(file, media_type='text/plain')

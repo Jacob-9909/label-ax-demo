@@ -1,5 +1,6 @@
 """Sign in, first-run setup and sign out."""
 import json
+import os
 import secrets
 import time
 from collections import deque
@@ -25,7 +26,8 @@ def session(request: Request):
 
 @router.post('/api/setup')
 def setup(data: Login, request: Request, response: Response):
-    if request.client.host not in ('127.0.0.1','::1') or request.url.hostname not in ('127.0.0.1','localhost','::1'):
+    allow_remote = os.getenv('LABEL_ALLOW_REMOTE_SETUP', '').strip().lower() in ('1', 'true', 'yes')
+    if not allow_remote and (request.client.host not in ('127.0.0.1','::1') or request.url.hostname not in ('127.0.0.1','localhost','::1')):
         raise HTTPException(403, '첫 관리자 계정은 서버의 로컬 주소에서 등록하세요.')
     return issue_session(request, response, create_user(data, True, first=True))
 

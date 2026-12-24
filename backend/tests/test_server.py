@@ -22,10 +22,21 @@ class PipelineTest(unittest.TestCase):
         cls.data = samples.sample_pdf()
 
     def test_label_ocr_uses_verified_v6_detector(self):
+        self.assertEqual(label_ocr.detector_model().name, 'PP-OCRv6_det_small.onnx')
+        self.assertEqual(label_ocr.recognizer_model().name, 'korean_PP-OCRv5_rec_mobile.onnx')
         image = object()
-        with patch.object(label_ocr, '_recognize_image', return_value=([], 0)) as recognize:
+
+        class EmptyResult:
+            boxes = None
+
+        with patch.object(label_ocr, 'get_engine', return_value=lambda _img: EmptyResult()) as get_engine:
             self.assertEqual(label_ocr.recognize_image(image), ([], 0))
-        self.assertEqual(recognize.call_args.kwargs['detector_model'].name, 'PP-OCRv6_det_small.onnx')
+        get_engine.assert_called_once()
+
+    def test_font_path_env_override_and_fallback(self):
+        self.assertTrue(font_path().is_file())
+        with patch.dict('os.environ', {'KOREAN_FONT': str(font_path())}):
+            self.assertEqual(font_path().name, 'NanumGothic.ttf')
 
     def test_extract_sample_with_images(self):
         rows, modes = product_import.extract_pdf(self.data)

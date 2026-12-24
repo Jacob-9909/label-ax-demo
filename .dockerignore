@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+.impeccable
+.venv
+**/__pycache__
+*.pyc
+frontend/node_modules
+frontend/dist
+frontend/test-results
+models/*.onnx
+examples
+docs
+backend/tests
+frontend/tests
