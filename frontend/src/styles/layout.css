@@ -119,12 +119,16 @@
   .service-nav :is(a, button) { padding: 0 var(--space-2); }
 }
 @media (max-width: 760px) {
-  .app-header { height: auto; flex-wrap: wrap; gap: 0 var(--space-3); padding-top: var(--space-2); }
+  .app-header { height: auto; flex-wrap: wrap; gap: 0 var(--space-2); padding-top: var(--space-2); }
   .brand { min-height: 44px; }
+  .header-end { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
   .header-theme-toggle { width: 44px; min-height: 44px; }
   .flow-nav { order: 3; width: 100%; overflow-x: auto; }
   .flow-step { min-height: 44px; }
   .metric + .metric { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 420px) {
+  .service-nav :is(a, button) { padding: 0 6px; }
 }
 
 #admin-access-note { inset: calc(var(--header-height) + 8px) var(--page-gutter) auto auto; }

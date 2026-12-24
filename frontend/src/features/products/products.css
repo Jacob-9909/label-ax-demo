@@ -197,12 +197,13 @@
 .products-step .preparation-row td { padding-block: var(--space-2); }
 .products-step .preparation-row.is-open td { background: var(--color-accent-soft); border-bottom-color: transparent; }
 .products-step .product-name { display: flex; align-items: center; gap: var(--space-3); min-width: 180px; }
-.products-step .product-name b { font-weight: var(--weight-semibold); }
+.products-step .product-name b { min-width: 0; font-weight: var(--weight-semibold); }
 .products-step td.sku { color: var(--color-ink-muted); font-size: var(--text-xs); }
 .products-step td.sku > span { display: block; font-variant-numeric: tabular-nums; }
 .source-provenance { display: block; color: var(--color-ink-subtle); font-size: var(--text-2xs); }
 .products-step .qty-input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
-.products-step .prep-check { display: grid; gap: 2px; font-size: var(--text-sm); min-width: 120px; }
+.products-step .prep-check { display: grid; justify-items: start; gap: 4px; font-size: var(--text-sm); min-width: 120px; max-width: 220px; }
+.products-step .prep-check .badge { max-width: 100%; padding-block: 3px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .products-step .issue-text { color: var(--color-danger); font-weight: var(--weight-semibold); }
 .products-step .checked-text { color: var(--color-success); }
 .products-step .prep-actions { text-align: right; white-space: nowrap; }
@@ -231,7 +232,7 @@
   .products-step .forecast:not(:has(.forecast-progress, .forecast-result)) .forecast-form { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 }
 .products-step .forecast-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.products-step .forecast-heading h3 { font-size: var(--text-lg); }
+.products-step .forecast-heading h3 { font-size: var(--text-lg); min-width: 0; overflow-wrap: anywhere; }
 .products-step .forecast-heading small { margin-left: var(--space-1); color: var(--color-ink-subtle); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .products-step .forecast-help { color: var(--color-ink-muted); font-size: var(--text-sm); max-width: 70ch; }
 .products-step .forecast-help .btn { margin-bottom: var(--space-2); }
@@ -260,7 +261,7 @@
   .products-step .forecast-result:has(.forecast-chart) { grid-template-columns: minmax(218px, 30%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .products-step .forecast-result .forecast-chart { grid-column: 2; grid-row: 1 / 3; align-self: start; }
 }
-.products-step .forecast-result-summary { color: var(--color-ink-muted); }
+.products-step .forecast-result-summary { min-width: 0; color: var(--color-ink-muted); overflow-wrap: anywhere; }
 .products-step .forecast-caution { display: flex; gap: var(--space-2); margin-top: var(--space-3); color: var(--color-warning); word-break: keep-all; }
 .products-step .forecast-caution svg { flex: none; margin-top: 1px; }
 .products-step .forecast-quantity { display: block; color: var(--color-accent-ink); font-size: var(--text-3xl); font-variant-numeric: tabular-nums; }
@@ -286,8 +287,9 @@
 .products-step .forecast-chart-dates strong { color: var(--color-accent-ink); }
 .products-step .forecast-comparison { max-width: 320px; margin-top: var(--space-2); }
 .products-step .forecast-comparison > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; }
+.products-step .forecast-comparison dt { min-width: 0; overflow-wrap: anywhere; }
 .products-step .forecast-comparison small { display: block; color: var(--color-ink-muted); font-size: var(--text-xs); }
-.products-step .forecast-comparison dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.products-step .forecast-comparison dd { flex: none; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ---------- Product editor (상품 준비 row editor and 라벨 인쇄 full form) ---------- */
 .product-editor.compare-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }
@@ -332,6 +334,7 @@
     font-weight: var(--weight-semibold);
   }
   .products-step .preparation-row :is(.prep-name, .prep-actions, td:nth-child(6)) { grid-column: 1 / -1; }
+  .products-step .prep-check { min-width: 0; max-width: none; }
   .products-step .preparation-row .prep-name::before { display: none; }
   .products-step .product-name { min-width: 0; }
   .products-step .preparation-row .prep-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }

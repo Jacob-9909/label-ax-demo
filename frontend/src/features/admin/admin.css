@@ -218,10 +218,11 @@
 .admin-dashboard .admin-table { max-height: 280px; margin-bottom: 0; }
 .admin-dashboard .admin-table .data-table { font-variant-numeric: tabular-nums; }
 .admin-dashboard .admin-table td { padding: 6px var(--space-3); white-space: nowrap; }
+.admin-dashboard .admin-table td:has(.error-detail-cell, .error-route, .error-request-id) { white-space: normal; overflow-wrap: anywhere; }
 .admin-dashboard .usage-users table { min-width: 680px; }
-.admin-dashboard .usage-users :is(th, td):first-child { position: sticky; left: 0; min-width: 112px; background: var(--color-surface); }
+.admin-dashboard .usage-users :is(th, td):first-child { position: sticky; left: 0; min-width: 112px; max-width: 200px; white-space: normal; overflow-wrap: anywhere; background: var(--color-surface); }
 .admin-dashboard .usage-users th:first-child { z-index: 2; background: var(--color-surface-sunken); }
-.admin-dashboard .usage-users .link-button { min-height: 28px; }
+.admin-dashboard .usage-users .link-button { min-height: 28px; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .admin-dashboard .usage-users .link-button[aria-pressed="true"] { padding-inline: 6px; border-radius: var(--radius-xs); background: var(--color-accent-soft); color: var(--color-accent-ink); }
 
 /* ---------- Account charts ---------- */
@@ -365,6 +366,7 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+.admin-dashboard .template-rank li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
 .admin-dashboard .template-rank li + li { border-top: 1px solid var(--color-line-soft); }
 .admin-dashboard .template-rank b { font-variant-numeric: tabular-nums; }
 .admin-dashboard .template-position { color: var(--color-ink-subtle); text-align: center; font-variant-numeric: tabular-nums; }
@@ -457,7 +459,7 @@
 .admin-dashboard .health-verdict.is-ok { border-color: var(--color-success-line); background: var(--color-success-soft); color: var(--color-success); }
 .admin-dashboard .health-verdict.is-warn { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning); }
 .admin-dashboard .health-verdict.is-danger { border-color: var(--color-danger-line); background: var(--color-danger-soft); color: var(--color-danger); }
-.admin-dashboard .health-verdict span { color: var(--color-ink); }
+.admin-dashboard .health-verdict span { color: var(--color-ink); overflow-wrap: anywhere; }
 .admin-dashboard .health-checks {
   display: flex;
   flex-wrap: wrap;
@@ -469,21 +471,26 @@
 }
 .admin-dashboard .health-checks li {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
+  max-width: 100%;
   padding: 3px 8px;
   border: 1px solid var(--color-line-soft);
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
   font-size: var(--text-xs);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .admin-dashboard .health-checks li.is-fail { border-color: var(--color-danger-line); background: var(--color-danger-soft); }
 .admin-dashboard .health-check-state {
+  flex: none;
   padding: 0 5px;
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
+  white-space: nowrap;
 }
 .admin-dashboard .health-checks li.is-ok .health-check-state { background: var(--color-success-soft); color: var(--color-success); }
 .admin-dashboard .health-checks li.is-fail .health-check-state { background: var(--color-danger-soft); color: var(--color-danger); }
@@ -546,17 +553,19 @@
   color: var(--color-accent-ink);
   font-weight: var(--weight-semibold);
 }
-.admin-dashboard .error-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 110px; }
+.admin-dashboard .error-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 110px; max-width: 240px; white-space: normal; overflow-wrap: anywhere; }
 .admin-dashboard .error-route code,
 .admin-dashboard .error-request-id {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--color-ink-subtle);
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.admin-dashboard .error-detail-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 140px; max-width: 380px; }
+.admin-dashboard .error-detail-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 160px; max-width: 360px; white-space: normal; }
 .admin-dashboard .error-code {
   display: inline-block;
+  flex: none;
   padding: 0 5px;
   border-radius: var(--radius-xs);
   background: var(--color-surface-sunken);
@@ -565,7 +574,7 @@
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
-.admin-dashboard .error-detail-text { font-size: var(--text-xs); color: var(--color-ink); overflow-wrap: anywhere; }
+.admin-dashboard .error-detail-text { flex: 1 1 180px; min-width: 0; font-size: var(--text-xs); color: var(--color-ink); line-height: 1.45; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 .admin-dashboard .error-empty { color: var(--color-ink-subtle); font-size: var(--text-xs); }
 .admin-dashboard .error-log td:nth-child(4) { font-weight: var(--weight-semibold); }
 
@@ -585,10 +594,10 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-.admin-dashboard .usage-tooltip > b { white-space: pre; }
+.admin-dashboard .usage-tooltip > b { white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-dashboard .usage-tooltip > div { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
 .admin-dashboard .usage-tooltip > div::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--bar); box-shadow: 0 0 0 1px var(--admin-dark-line); }
-.admin-dashboard .usage-tooltip span { flex: 1; margin-right: 12px; color: var(--admin-dark-text); }
+.admin-dashboard .usage-tooltip span { flex: 1; min-width: 0; margin-right: 12px; color: var(--admin-dark-text); overflow-wrap: anywhere; }
 .admin-dashboard .usage-tooltip div b { white-space: nowrap; }
 
 /* ---------- Narrow screens ---------- */

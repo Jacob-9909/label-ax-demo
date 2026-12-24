@@ -8,7 +8,7 @@
 
 .guide-flow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: clamp(32px, 4vw, 64px);
   row-gap: var(--space-5);
   padding-block: var(--space-6);
@@ -57,7 +57,7 @@
 @media (max-width: 900px) {
   .guide-page { padding-top: 0; }
   .guide-page .guide-head .page-title { font-size: var(--text-2xl); }
-  .guide-flow { grid-template-columns: 1fr; }
+  .guide-flow { grid-template-columns: minmax(0, 1fr); }
   .guide-section { grid-row: auto; grid-template-rows: auto; gap: var(--space-4); }
   .guide-section + .guide-section { padding-top: var(--space-5); border-top: 1px solid var(--color-line); }
   .guide-next { display: none; }

@@ -118,14 +118,14 @@
 .account-root .account-create + .account-list li:first-child { border-top-color: var(--color-line); }
 .account-root .panel-body > .account-list:first-child li:first-child { border-top: 0; padding-top: 0; }
 .account-root .account-list li:last-child { padding-bottom: 0; }
-.account-root .account-list b { font-weight: var(--weight-semibold); color: var(--color-ink); }
+.account-root .account-list b { min-width: 0; font-weight: var(--weight-semibold); color: var(--color-ink); overflow-wrap: anywhere; }
 .account-root .account-list time { color: var(--color-ink-subtle); font-size: var(--text-xs); white-space: nowrap; }
-.account-root .account-role { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink-muted); }
+.account-root .account-role { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-ink-muted); }
 .account-root .account-self { font-size: var(--text-xs); padding-right: var(--space-2); }
 .account-root .account-disable:hover:not(:disabled) { color: var(--color-danger); border-color: var(--color-danger-line); background: var(--color-danger-soft); }
 .account-root .trash-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
-.account-root .trash-name { color: var(--color-ink); }
-.account-root .activity-list span { color: var(--color-ink-muted); }
+.account-root .trash-name { min-width: 0; color: var(--color-ink); }
+.account-root .activity-list span { min-width: 0; color: var(--color-ink-muted); overflow-wrap: anywhere; }
 .account-root .activity-filter { width: auto; min-width: 160px; }
 .account-root .account-empty { color: var(--color-ink-muted); font-size: var(--text-sm); }
 .account-root .loading-block { padding: var(--space-5); }
