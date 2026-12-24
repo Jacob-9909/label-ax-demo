@@ -42,6 +42,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 img, svg, iframe { display: block; max-width: 100%; }
+svg.tabler-icon { flex: none; }
 table { border-collapse: collapse; }
 summary { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -49,8 +50,23 @@ summary { cursor: pointer; }
 a { color: var(--color-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { color: var(--color-accent-hover); }
 
-:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-xs); }
-:focus:not(:focus-visible) { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+
+:root[data-theme="dark"] .btn-danger {
+  background: #c82820;
+  border-color: #c82820;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .btn-danger:hover:not(:disabled) {
+  background: #dc352d;
+  border-color: #dc352d;
+  color: #ffffff;
+}
 
 kbd {
   font-family: var(--font-sans);

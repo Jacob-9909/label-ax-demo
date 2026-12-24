@@ -134,7 +134,7 @@ test('leaving with quantity drafts asks to save them', async ({ page }) => {
   const { state } = await workspace(page, fixtureRows());
   await page.goto('/products');
   await page.fill('[data-product-index="2"] [data-qty="label_qty"]', '0');
-  await page.getByRole('button', { name: '라벨 인쇄로 이동' }).click();
+  await page.getByRole('button', { name: '템플릿 관리로 이동' }).click();
   await expect(page.locator('#dialog-message')).toHaveText('변경한 수량을 저장하고 이동할까요?');
   await page.click('#dialog-confirm');
   await expect(page.locator('#dialog-message')).toHaveText('수량은 1 이상의 정수로 입력하세요.');
@@ -177,7 +177,7 @@ test('PDF drop import and Excel / CSV import with column mapping', async ({ page
   await drop(['1.pdf', '2.pdf']);
   expect((await uploaded).postDataBuffer()!.toString().match(/filename=/g)).toHaveLength(2);
   await expect(page.getByText('불러온 파일: 2개')).toBeVisible();
-  await expect(page.locator('#stage > .notice')).toHaveText('PDF 분석 완료: 2개 파일, 2쪽 중 text 2쪽. 추출 결과를 확인해 주세요.');
+  await expect(page.getByRole('status').filter({ hasText: 'PDF 분석 완료: 2개 파일, 2쪽 중 text 2쪽. 추출 결과를 확인해 주세요.' })).toBeVisible();
   await page.click('#show-source');
   await expect(page.locator('.source-preview iframe')).toHaveAttribute('src', '/api/source.pdf?index=0');
 
@@ -192,7 +192,7 @@ test('PDF drop import and Excel / CSV import with column mapping', async ({ page
   await page.check('#remember-mapping');
   await page.click('#table-import');
   await expect(page.locator('.table-review')).toHaveCount(0);
-  await expect(page.locator('#stage > .notice')).toHaveText('sample_products.xlsx에서 상품 1개를 불러왔습니다. 상품 목록에서 비어 있는 항목과 수량을 확인하세요.');
+  await expect(page.getByRole('status').filter({ hasText: 'sample_products.xlsx에서 상품 1개를 불러왔습니다. 상품 목록에서 비어 있는 항목과 수량을 확인하세요.' })).toBeVisible();
   expect(puts(calls).at(-1)!.body).toMatchObject({ clear_source: true });
   const [row] = state.rows;
   expect([state.rows.length, row.sku, row.price_krw, row.kc_required, row.label_qty, row.spec]).toEqual([1, 'X-1', '12000', '아니요', '30', '신규']);

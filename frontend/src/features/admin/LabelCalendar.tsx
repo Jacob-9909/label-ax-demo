@@ -6,16 +6,13 @@ import type { CalendarDay } from './types';
  * A year of daily label volume as a week-column heatmap (Monday on top).
  * One cell is in the tab order; arrow keys move by day (up/down) and week (left/right).
  */
-export function LabelCalendar({ days }: { days: CalendarDay[] }) {
+export function LabelCalendar({ days, onCaption }: { days: CalendarDay[]; onCaption?: (text: string | null) => void }) {
   const last = days.length - 1;
   const [active, setActive] = useState(last);
-  const [caption, setCaption] = useState<string | null>(null);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   if (!days.length) return null;
 
   const max = Math.max(...days.map(row => row.labels));
-  const bestDay = days.find(row => row.labels === max)!;
-  const summary = max ? '최다 생성일 ' + bestDay.day + '   ' + count(max) + '장' : '생성된 라벨이 없습니다.';
   const dayOffset = (new Date(days[0].day).getUTCDay() + 6) % 7;
 
   const levels = [];
@@ -49,7 +46,6 @@ export function LabelCalendar({ days }: { days: CalendarDay[] }) {
 
   return (
     <>
-      <p className="admin-panel-lede chart-caption">{caption ?? summary}</p>
       <div className="label-calendar-scroll">
         <div className="label-calendar" role="group" aria-label="날짜별 라벨 생성량" onKeyDown={onKeyDown}>
           {months.map(m => <span key={m.column} aria-hidden="true" style={{ gridArea: '1 / ' + m.column }}>{m.label}</span>)}
@@ -63,9 +59,9 @@ export function LabelCalendar({ days }: { days: CalendarDay[] }) {
                 className={index === last ? 'calendar-today' : undefined}
                 data-level={row.labels ? Math.ceil((row.labels / max) * 4) : 0}
                 style={{ gridArea: (day % 7) + 2 + ' / ' + (Math.floor(day / 7) + 2) }}
-                onPointerEnter={() => setCaption(description)} onClick={() => setCaption(description)}
-                onFocus={() => { setActive(index); setCaption(description); }}
-                onPointerLeave={() => setCaption(null)} onBlur={() => setCaption(null)} />
+                onPointerEnter={() => onCaption?.(description)} onClick={() => onCaption?.(description)}
+                onFocus={() => { setActive(index); onCaption?.(description); }}
+                onPointerLeave={() => onCaption?.(null)} onBlur={() => onCaption?.(null)} />
             );
           })}
         </div>

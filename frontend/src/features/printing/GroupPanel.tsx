@@ -1,4 +1,6 @@
+import { IconTemplate } from '@tabler/icons-react';
 import { useState } from 'react';
+import { SelectableCardGroup } from '@/components/SelectableCard';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { labelGroups } from './printPlan';
 
@@ -20,13 +22,23 @@ export function GroupPanel({ applyTemplate }: { applyTemplate: (indices: number[
               <strong>{group.length}개 상품</strong>
               <ul>{group.map(i => <li key={i}>{rows[i].sku} / {rows[i].name}</li>)}</ul>
               {templates.length ? (
-                <div className="group-apply">
-                  <label className="sort-control">적용할 템플릿{' '}
-                    <select className="select" value={selected} onChange={e => setChoice({ ...choice, [index]: e.target.value })}>
-                      {templates.map(t => <option key={t.id} value={t.id}>{t.vendor} / {t.name}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" className="btn" data-apply-group={index} onClick={() => void applyTemplate(group, selected)}>묶음에 적용</button>
+                <div style={{ display: 'grid', gap: 10, width: '100%' }}>
+                  <SelectableCardGroup
+                    ariaLabel={`묶음 ${index + 1}에 적용할 템플릿`}
+                    value={selected}
+                    onChange={value => setChoice({ ...choice, [index]: value })}
+                    options={templates.map(t => ({
+                      value: String(t.id),
+                      title: t.name,
+                      description: `${t.vendor} (${t.layout.width} x ${t.layout.height} mm)`,
+                      icon: <IconTemplate size={16} stroke={1.75} aria-hidden="true" />,
+                    }))}
+                  />
+                  <div className="group-apply">
+                    <button type="button" className="btn btn-tonal" data-apply-group={index} onClick={() => void applyTemplate(group, selected)}>
+                      묶음에 적용
+                    </button>
+                  </div>
                 </div>
               ) : <p className="text-muted">템플릿 디자인에서 양식을 저장하면 묶음에 적용할 수 있습니다.</p>}
             </div>

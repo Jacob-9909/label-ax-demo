@@ -5,7 +5,7 @@ test('header shows the workflow steps and service menu', async ({ page }) => {
   const errors = pageErrors(page);
   await mockApi(page);
   await page.goto('/products');
-  await expect(page.getByRole('navigation', { name: '작업 단계' }).getByRole('link')).toHaveText(['1상품 준비', '2라벨 인쇄', '3템플릿 관리']);
+  await expect(page.getByRole('navigation', { name: '작업 단계' }).getByRole('link')).toHaveText(['1상품 준비', '2템플릿 관리', '3라벨 인쇄']);
   await page.getByRole('link', { name: '라벨 인쇄' }).click();
   await expect(page).toHaveURL(/\/labels$/);
   await expect(page.getByRole('link', { name: '라벨 인쇄' })).toHaveAttribute('aria-current', 'page');

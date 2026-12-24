@@ -101,6 +101,17 @@ function AdminDashboard() {
 
   const data = loaded?.data;
   const server = data ? serverErrors(data) : 0;
+  const hasCheckFailure = data?.checks?.some(check => !check.ok) ?? false;
+  const recentServer = data ? (data.last_hour.server_errors || data.last_24h?.server_errors || 0) : 0;
+  const healthBadge = hasCheckFailure
+    ? { label: '점검 필요', danger: true }
+    : data && data.last_hour.server_errors > 0
+      ? { label: '최근 1시간 5xx ' + count(data.last_hour.server_errors), danger: true }
+      : recentServer > 0
+        ? { label: '24시간 5xx ' + count(recentServer), danger: true }
+        : server > 0
+          ? { label: '기간 5xx ' + count(server), danger: false }
+          : null;
 
   return (
     <>
@@ -151,7 +162,9 @@ function AdminDashboard() {
                   aria-selected={view === id} aria-controls={'admin-view-' + id} tabIndex={view === id ? 0 : -1}
                   onClick={() => chooseView(id)}>
                   {label}
-                  {id === 'health' && server > 0 && <span className="badge badge-danger">5xx {count(server)}</span>}
+                  {id === 'health' && healthBadge && (
+                    <span className={'badge ' + (healthBadge.danger ? 'badge-danger' : 'health-tab-warn')}>{healthBadge.label}</span>
+                  )}
                 </button>
               ))}
             </div>

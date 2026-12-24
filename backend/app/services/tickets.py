@@ -12,7 +12,7 @@ from app.schemas.tickets import TicketCreate
 
 MAX_TICKET_IMAGE = 5 * 1024 * 1024
 MAX_TICKET_IMAGE_BASE64 = 4 * ((MAX_TICKET_IMAGE + 2) // 3)
-TICKET_FIELDS = """t.id,t.user_id,t.kind,t.title,t.description,t.status,t.created_at,t.updated_at,
+TICKET_FIELDS = """t.id,t.user_id,t.kind,t.priority,t.title,t.description,t.status,t.created_at,t.updated_at,
                   (t.screenshot_mime IS NOT NULL) AS has_screenshot"""
 
 

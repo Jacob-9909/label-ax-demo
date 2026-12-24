@@ -1,5 +1,6 @@
 """Label templates, the 24-hour share box, the trash, previews and design imports."""
 import json
+import logging
 from pathlib import Path
 from typing import Literal
 
@@ -9,6 +10,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.core.encoding import encoded
+from app.core.events import get_request_id, set_error_context
 from app.db import database as db
 from app.db.database import actor_id
 from app.db.history import history_insert
@@ -17,6 +19,7 @@ from app.services import label_render, template_import
 from app.services.ocr import recognize_image
 from app.services.product_import import MAX_PDF
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -151,9 +154,12 @@ async def template_import_file(file: UploadFile = File(...)):
     try:
         result = await run_in_threadpool(template_import.analyze, data, name, recognize_image)
     except template_import.DesignError as exc:
+        set_error_context('design_parse_error', str(exc))
         raise HTTPException(400, str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(422, f'디자인 파일을 분석하지 못했습니다: {exc}') from exc
+        logger.exception('디자인 파일 분석 실패 request_id=%s', get_request_id())
+        set_error_context(type(exc).__name__, f'디자인 파일 분석 실패: {exc}')
+        raise HTTPException(500, f'디자인 파일을 분석하지 못했습니다: {exc}') from exc
     try:
         layout = Layout.model_validate(result['template']['layout'])
     except ValidationError as exc:

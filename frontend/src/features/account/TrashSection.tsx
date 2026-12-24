@@ -23,7 +23,7 @@ export function TrashSection({ items, restore }: Props) {
           <ul className="account-list trash-list">
             {items.map(item => (
               <li key={item.id}>
-                <span className="trash-name">{item.vendor} / {item.name}</span>
+                <span className="trash-name truncate-1" title={`${item.vendor} / ${item.name}`}>{item.vendor} / {item.name}</span>
                 <time dateTime={item.deleted_at}>{new Date(item.deleted_at).toLocaleDateString('ko-KR')}</time>
                 <ActionButton action={() => restore(item)} aria-label={`${item.vendor} / ${item.name} 템플릿 복원`}>
                   <IconRestore size={16} stroke={1.75} aria-hidden="true" />복원

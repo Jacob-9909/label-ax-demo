@@ -30,8 +30,8 @@ http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p
 ## 작업 흐름
 
 1. **상품 준비**에서 PDF, 엑셀 또는 CSV를 가져옵니다. 엑셀과 CSV는 열 매핑을 확인한 뒤 가져오세요. 같은 목록에서 상품 정보를 검토하고, 인보이스 수량과 라벨 수량을 조정해 저장합니다.
-2. **라벨 인쇄**에서 상품에 템플릿을 적용하고, 사전 검수 후 상품별 PDF를 내려받습니다.
-3. **템플릿 관리**에서 격자형 또는 자유 배치형으로 업체별 라벨 템플릿을 만듭니다. PDF 미리보기로 글자 넘침을 확인할 수 있습니다. 기존 PDF나 PDF 호환 AI 디자인도 가져올 수 있습니다.
+2. **템플릿 관리**에서 격자형 또는 자유 배치형으로 업체별 라벨 템플릿을 만듭니다. PDF 미리보기로 글자 넘침을 확인할 수 있습니다. 기존 PDF나 PDF 호환 AI 디자인도 가져올 수 있습니다.
+3. **라벨 인쇄**에서 상품에 템플릿을 적용하고, 사전 검수 후 상품별 PDF를 내려받습니다.
 
 ## 관리자 현황
 
@@ -47,7 +47,7 @@ http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p
 | `backend/app/core/`, `db/`, `schemas/` | 인증과 이벤트 기록, DB 접근과 스키마, 요청 모델 |
 | `backend/tests/` | PDF, 계정 권한, 발주량 예측 테스트 |
 | `frontend/src/app/` | 라우터, 상단 메뉴, 로그인 세션, 확인 대화상자 |
-| `frontend/src/features/` | 화면별 코드: `products`(상품 준비), `printing`(라벨 인쇄), `studio`(템플릿 관리), `workspace`(세 단계가 함께 쓰는 상태), `tickets`, `guide`, `admin`, `account` |
+| `frontend/src/features/` | 화면별 코드: `products`(상품 준비), `studio`(템플릿 관리), `printing`(라벨 인쇄), `workspace`(세 단계가 함께 쓰는 상태), `tickets`, `guide`, `admin`, `account` |
 | `frontend/src/lib/` | API 클라이언트, 격자와 자유 배치 계산, 공용 타입 |
 | `frontend/src/styles/` | 디자인 토큰, 기본 스타일, 공용 컴포넌트 스타일 |
 | `frontend/tests/` | Vitest 단위 테스트(`unit/`), Playwright 화면 테스트(`e2e/`) |
@@ -55,7 +55,7 @@ http://127.0.0.1:8088 에 접속합니다. DB 컨테이너는 `podman-compose -p
 | `examples/` | 서버 없이 열 수 있는 데모 |
 | `docs/` | 상세 사용법과 운영 참고 사항 |
 
-FastAPI 서버는 `/api/*`와 빌드된 React 앱(`frontend/dist`)을 함께 제공합니다. 화면 주소는 `/`(소개와 로그인), `/products`(상품 준비), `/labels`(라벨 인쇄), `/templates`(템플릿 관리), `/tickets`, `/guide`, `/admin`, `/account`, `/login`입니다. 예전 주소 `/#labels`, `/#templates`는 새 주소로 이동합니다.
+FastAPI 서버는 `/api/*`와 빌드된 React 앱(`frontend/dist`)을 함께 제공합니다. 화면 주소는 `/`(소개와 로그인), `/products`(상품 준비), `/templates`(템플릿 관리), `/labels`(라벨 인쇄), `/tickets`, `/guide`, `/admin`, `/account`, `/login`입니다. 예전 주소 `/#labels`, `/#templates`는 새 주소로 이동합니다.
 
 ## 화면 개발
 

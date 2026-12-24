@@ -118,8 +118,10 @@ export function AccountPlot({ model, stacked, highlight, onHighlight }: PlotProp
 
   return (
     <>
-      <div className="chart-headline">{headline}</div>
-      <Legend items={accounts} onEnter={onHighlight} />
+      <div className="chart-meta">
+        <div className="chart-headline">{headline}</div>
+        <Legend items={accounts} onEnter={onHighlight} />
+      </div>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="usage-plot" role="slider" tabIndex={0}
         aria-label={stacked ? '일별 작업량' : '계정별 작업 비교'}

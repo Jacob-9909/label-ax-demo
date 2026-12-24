@@ -1,12 +1,20 @@
-import { IconExternalLink, IconFileTypePdf, IconTable, IconUpload } from '@tabler/icons-react';
+import { IconDownload, IconExternalLink, IconFileTypePdf, IconPlayerPlay, IconTable, IconUpload } from '@tabler/icons-react';
 import { useState, type DragEvent } from 'react';
+import { MiddleTruncate } from '@/components/Truncate';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { useShowSource, useTableState } from './stepState';
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
+interface ImportSourcesProps {
+  onPdf: (files: File[]) => void;
+  onTable: (file: File) => void;
+  onSample?: (kind: 'xlsx' | 'pdf') => void;
+  showGuide?: boolean;
+}
+
 /** The upload card: drop product files here or pick an Excel / CSV file or PDFs. */
-export function ImportSources({ onPdf, onTable }: { onPdf: (files: File[]) => void; onTable: (file: File) => void }) {
+export function ImportSources({ onPdf, onTable, onSample, showGuide = false }: ImportSourcesProps) {
   const { busy, sources, sourceName } = useWorkspace();
   const [{ loading, error }] = useTableState();
   const [showSource, setShowSource] = useShowSource();
@@ -34,6 +42,7 @@ export function ImportSources({ onPdf, onTable }: { onPdf: (files: File[]) => vo
   };
 
   return (
+    <>
     <section className={dragging ? 'import-source source-card drag-active' : 'import-source source-card'} aria-label="상품 파일 업로드"
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       <div className="file-prompt">
@@ -59,7 +68,7 @@ export function ImportSources({ onPdf, onTable }: { onPdf: (files: File[]) => vo
       {loading && <p className="import-status" role="status"><span className="spinner" aria-hidden="true" />열 제목과 데이터를 읽고 있습니다.</p>}
       {error && <p className="table-error" role="alert">{error}</p>}
       {sourceName && (
-        <p className="file-origin">불러온 파일: {files}{' '}
+        <p className="file-origin">불러온 파일: {sources.length > 1 ? files : <MiddleTruncate text={sourceName} />}{' '}
           {sources.length > 0 && (
             <button type="button" className="link-button" id="show-source" aria-expanded={showSource !== null}
               onClick={() => setShowSource(showSource === null ? 0 : null)}>
@@ -69,6 +78,52 @@ export function ImportSources({ onPdf, onTable }: { onPdf: (files: File[]) => vo
         </p>
       )}
     </section>
+    {showGuide && (
+      <div className="import-guide" aria-label="지원 파일 형식 안내">
+        <div className="import-guide-card">
+          <div className="import-guide-head">
+            <IconTable size={16} stroke={1.75} aria-hidden="true" />
+            <strong>엑셀 / CSV</strong>
+            <span>.xlsx, .xlsm, .csv</span>
+          </div>
+          <p>필수 열: <b>SKU</b>, <b>상품명</b> / 선택 열: 가격, 규격/재질, 원산지, 사용 연령, 주의사항, KC 대상, KC 번호, 인보이스 수량, 라벨 수량</p>
+          <p className="import-guide-note">열 이름과 순서는 다음 단계에서 직접 연결할 수 있습니다. (.xls, 암호 파일 미지원)</p>
+          <div className="import-guide-actions">
+            <a className="btn btn-sm" href="/api/sample.xlsx" download="sample_products.xlsx">
+              <IconDownload size={14} stroke={1.75} aria-hidden="true" />샘플 엑셀
+            </a>
+            <a className="btn btn-sm" href="/api/sample-products.csv" download="sample_products.csv">
+              <IconDownload size={14} stroke={1.75} aria-hidden="true" />샘플 CSV
+            </a>
+            {onSample && (
+              <button type="button" className="btn btn-sm import-sample-try" disabled={disabled} onClick={() => onSample('xlsx')}>
+                <IconPlayerPlay size={14} stroke={1.75} aria-hidden="true" />샘플 엑셀로 체험
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="import-guide-card">
+          <div className="import-guide-head">
+            <IconFileTypePdf size={16} stroke={1.75} aria-hidden="true" />
+            <strong>상품 마스터 PDF</strong>
+            <span>.pdf</span>
+          </div>
+          <p><b>한 페이지에 한 상품</b>씩 <code>sku:</code>, <code>name:</code>, <code>spec:</code> 같은 줄 단위 <b>필드명: 값</b> 구조를 읽습니다.</p>
+          <p className="import-guide-note">텍스트가 없는 스캔 PDF는 OCR로 읽으며, 다음 단계에서 원본과 대조해 수정할 수 있습니다.</p>
+          <div className="import-guide-actions">
+            <a className="btn btn-sm" href="/api/sample.pdf" download="sample_master.pdf">
+              <IconDownload size={14} stroke={1.75} aria-hidden="true" />샘플 PDF
+            </a>
+            {onSample && (
+              <button type="button" className="btn btn-sm import-sample-try" disabled={disabled} onClick={() => onSample('pdf')}>
+                <IconPlayerPlay size={14} stroke={1.75} aria-hidden="true" />샘플 PDF로 체험
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 

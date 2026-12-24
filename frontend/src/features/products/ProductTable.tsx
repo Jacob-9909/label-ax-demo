@@ -1,12 +1,12 @@
 import { IconChartLine, IconPencil } from '@tabler/icons-react';
 import { Fragment } from 'react';
+import { StatusBadge } from '@/components/Badge';
 import { Origin } from '@/features/workspace/Origin';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { needsReview, productIssues, quantityIssue, sortedRows } from '@/features/workspace/products';
 import type { Product } from '@/lib/types';
 import { ForecastPanel } from './ForecastPanel';
 import { ProductEditor, SourceProvenance } from './ProductEditor';
-import { SortControl } from './SortControl';
 import { useIssuesOnly, useQuantityDrafts, useSortBy } from './stepState';
 import type { ProductEditing } from './useProductEditing';
 
@@ -24,13 +24,13 @@ interface Props {
   onForecast: (index: number) => void;
   onSaveQuantities: () => void;
   onDiscardQuantities: () => void;
-  onGoPrint: () => void;
+  onGoTemplates: () => void;
 }
 
-export function ProductTable({ editing, forecasting, onForecast, onSaveQuantities, onDiscardQuantities, onGoPrint }: Props) {
+export function ProductTable({ editing, forecasting, onForecast, onSaveQuantities, onDiscardQuantities, onGoTemplates }: Props) {
   const { rows, sources } = useWorkspace();
-  const [sortBy, setSortBy] = useSortBy();
-  const [issuesOnly, setIssuesOnly] = useIssuesOnly();
+  const [sortBy] = useSortBy();
+  const [issuesOnly] = useIssuesOnly();
   const [quantities, setQuantities] = useQuantityDrafts();
   const list = sortedRows(rows, sortBy)
     .filter(({ r, i }) => !issuesOnly || i === editing.editing || i === forecasting || needsReview(r, rows));
@@ -50,13 +50,6 @@ export function ProductTable({ editing, forecasting, onForecast, onSaveQuantitie
 
   return (
     <>
-      <div className="table-title">
-        <h3>상품 목록 <span className="tabular">{list.length}건</span></h3>
-        <label className="check">
-          <input type="checkbox" id="issues-only" checked={issuesOnly} onChange={e => setIssuesOnly(e.target.checked)} />확인 필요만 보기
-        </label>
-        <SortControl value={sortBy} onChange={setSortBy} />
-      </div>
       <div className="table-wrap preparation-table">
         {list.length ? (
           <table className="data-table">
@@ -73,11 +66,11 @@ export function ProductTable({ editing, forecasting, onForecast, onSaveQuantitie
                       <td className="prep-name" data-label={COLUMNS[0]}>
                         <div className="product-name">
                           {r.image && <img className="thumb" src={r.image} alt={`${r.name} 상품 이미지`} />}
-                          <b>{r.name || '상품명 미입력'}</b>
+                          <b className="truncate-2" title={r.name || '상품명 미입력'}>{r.name || '상품명 미입력'}</b>
                         </div>
                       </td>
                       <td className="sku" data-label={COLUMNS[1]}>
-                        <span>{r.sku || '미입력'}</span>
+                        <span className="truncate-1" title={r.sku || '미입력'}>{r.sku || '미입력'}</span>
                         <SourceProvenance row={r} sources={sources} />
                       </td>
                       <td data-label={COLUMNS[2]}><Origin value={r.origin} /></td>
@@ -85,8 +78,17 @@ export function ProductTable({ editing, forecasting, onForecast, onSaveQuantitie
                       <td className="num" data-label={COLUMNS[4]}>{qtyInput(r, i, 'label_qty')}</td>
                       <td data-label={COLUMNS[5]}>
                         <div className="prep-check">
-                          {problems.length > 0 && <span className="issue-text">{problems.join(', ')}</span>}
-                          <span className={status.bad ? 'issue-text' : 'checked-text'} data-qty-status>{status.text || (!problems.length ? '확인 완료' : '')}</span>
+                          {problems.length > 0 && <StatusBadge tone="warning">{problems.join(', ')}</StatusBadge>}
+                          {(status.text || !problems.length) ? (
+                            <StatusBadge
+                              tone={status.bad ? 'danger' : status.text ? 'info' : 'success'}
+                              className={status.bad ? 'issue-text' : 'checked-text'}
+                            >
+                              <span data-qty-status>{status.text || '확인 완료'}</span>
+                            </StatusBadge>
+                          ) : (
+                            <span data-qty-status hidden />
+                          )}
                         </div>
                       </td>
                       <td className="prep-actions" data-label={COLUMNS[6]}>
@@ -115,9 +117,9 @@ export function ProductTable({ editing, forecasting, onForecast, onSaveQuantitie
         ) : <div className="empty-state empty">확인이 필요한 상품이 없습니다.</div>}
       </div>
       <div className="button-row prep-footer">
-        <button type="button" className="btn" id="discard-qty" disabled={!hasQuantityDrafts} onClick={onDiscardQuantities}>수량 변경 취소</button>
-        <button type="button" className="btn" id="save-qty" disabled={!hasQuantityDrafts} onClick={onSaveQuantities}>수량 저장</button>
-        <button type="button" className="btn btn-primary prep-next" onClick={onGoPrint}>라벨 인쇄로 이동</button>
+        <button type="button" className="btn btn-outlined" id="discard-qty" disabled={!hasQuantityDrafts} onClick={onDiscardQuantities}>수량 변경 취소</button>
+        <button type="button" className="btn btn-tonal" id="save-qty" disabled={!hasQuantityDrafts} onClick={onSaveQuantities}>수량 저장</button>
+        <button type="button" className="btn btn-primary prep-next" onClick={onGoTemplates}>템플릿 관리로 이동</button>
       </div>
     </>
   );

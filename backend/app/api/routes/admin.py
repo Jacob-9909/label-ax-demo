@@ -1,19 +1,80 @@
-"""Administrator usage dashboard and event log."""
+"""Administrator usage dashboard, event log and lightweight health check."""
 import json
+import time
+from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 
+from app.core import paths
 from app.core.security import admin_only
+from app.core.vendor import font_path
 from app.db import database as db
 
 router = APIRouter()
 
 
+def dependency_checks(db_ok: bool, db_latency_ms: int | None):
+    ocr_path = paths.MODELS / 'PP-OCRv6_det_small.onnx'
+    ocr_ok = ocr_path.is_file() and ocr_path.stat().st_size > 0
+    try:
+        font = font_path()
+        font_ok = font.is_file() and font.stat().st_size > 0
+        font_detail = '한글 폰트 준비됨' if font_ok else '폰트 파일을 찾을 수 없습니다.'
+    except Exception:
+        font_ok = False
+        font_detail = '폰트 경로를 확인할 수 없습니다.'
+    return [
+        {
+            'id': 'db',
+            'label': 'PostgreSQL',
+            'ok': db_ok,
+            'detail': (f'응답 {db_latency_ms} ms' if db_latency_ms is not None else '연결 정상') if db_ok else 'DB 연결에 실패했습니다.',
+        },
+        {
+            'id': 'ocr_model',
+            'label': 'OCR 탐지 모델',
+            'ok': ocr_ok,
+            'detail': 'PP-OCRv6 모델 파일 확인됨' if ocr_ok else 'PP-OCRv6_det_small.onnx 파일이 없습니다.',
+        },
+        {
+            'id': 'pdf_font',
+            'label': 'PDF 한글 폰트',
+            'ok': font_ok,
+            'detail': font_detail,
+        },
+    ]
+
+
+@router.get('/api/health')
+def health(response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    started = time.monotonic()
+    checked_at = datetime.now(timezone.utc).isoformat()
+    try:
+        db.sql('SELECT 1;', timeout=5)
+        latency_ms = round((time.monotonic() - started) * 1000)
+        db_ok = True
+    except HTTPException:
+        response.status_code = 503
+        latency_ms = round((time.monotonic() - started) * 1000)
+        db_ok = False
+    checks = dependency_checks(db_ok, latency_ms)
+    all_ok = all(item['ok'] for item in checks)
+    return {
+        'status': 'ok' if all_ok else 'degraded',
+        'db': 'ok' if db_ok else 'error',
+        'db_latency_ms': latency_ms,
+        'checks': checks,
+        'checked_at': checked_at,
+    }
+
+
 @router.get('/api/events', dependencies=[admin_only])
 def events():
     return json.loads(db.sql("""SELECT coalesce(json_agg(e ORDER BY id DESC),'[]') FROM
-        (SELECT id,recorded_at,user_id,event,target,status,duration_ms FROM label_events
+        (SELECT id,recorded_at,user_id,event,method,target,status,duration_ms,error_code,error_detail,request_id
+         FROM label_events
          WHERE recorded_at >= now() - interval '90 days' ORDER BY id DESC LIMIT 1000) e;"""))
 
 
@@ -24,12 +85,13 @@ def admin_usage(response: Response, days: Literal['7', '30', '90'] = '30',
     days = int(days)
     account_filter = f' AND user_id={user_id}' if user_id is not None else ''
     actor_filter = f' AND actor_id={user_id}' if user_id is not None else ''
-    return json.loads(db.sql(f"""
+    started = time.monotonic()
+    payload = json.loads(db.sql(f"""
       WITH days AS (SELECT (now() AT TIME ZONE 'Asia/Seoul')::date - n AS day
                     FROM generate_series(0,{days - 1}) n),
       cutoff AS (SELECT min(day)::timestamp AT TIME ZONE 'Asia/Seoul' AS since FROM days),
       period_events AS (
-        SELECT id,recorded_at,user_id,event,status,duration_ms,
+        SELECT id,recorded_at,user_id,event,method,target,status,duration_ms,error_code,error_detail,request_id,
                (recorded_at AT TIME ZONE 'Asia/Seoul')::date AS day
         FROM label_events
         WHERE recorded_at >= ((now() AT TIME ZONE 'Asia/Seoul')::date - {min(90,max(2*days,30))-1})::timestamp
@@ -73,9 +135,17 @@ def admin_usage(response: Response, days: Literal['7', '30', '90'] = '30',
         FROM usage GROUP BY 1,2
       ),
       latest_errors AS (
-        SELECT recorded_at,u.username,event,status,duration_ms,usage.id AS id
+        SELECT recorded_at,u.username,event,method,target,status,duration_ms,error_code,error_detail,request_id,usage.id AS id
         FROM usage LEFT JOIN label_users u ON u.id=usage.user_id
-        WHERE status>=400 ORDER BY recorded_at DESC,id DESC LIMIT 20
+        WHERE status>=400 ORDER BY recorded_at DESC,id DESC LIMIT 50
+      ),
+      error_summary AS (
+        SELECT event,method,target,status,error_code,count(*) AS count,
+               max(recorded_at) AS last_at,
+               (array_agg(error_detail ORDER BY recorded_at DESC,id DESC) FILTER (WHERE error_detail IS NOT NULL))[1] AS sample_detail
+        FROM usage WHERE status>=400
+        GROUP BY event,method,target,status,error_code
+        ORDER BY count DESC,last_at DESC LIMIT 10
       ),
       chart_accounts AS (
         SELECT user_id FROM usage WHERE user_id IS NOT NULL
@@ -94,19 +164,23 @@ def admin_usage(response: Response, days: Literal['7', '30', '90'] = '30',
         GROUP BY event
       ),
       features AS (
-        SELECT event,count(*) AS calls,count(*) FILTER (WHERE status BETWEEN 200 AND 299) AS succeeded,
+        SELECT event,
+               CASE WHEN event='api_error' THEN target END AS target,
+               count(*) AS calls,count(*) FILTER (WHERE status BETWEEN 200 AND 299) AS succeeded,
                count(*) FILTER (WHERE status >= 400) AS failed,
                count(*) FILTER (WHERE status >= 500) AS server_errors,
                percentile_disc(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95,
                percentile_disc(0.5) WITHIN GROUP (ORDER BY duration_ms) AS median
-        FROM usage GROUP BY event
+        FROM usage GROUP BY event, CASE WHEN event='api_error' THEN target END
       ),
       daily AS (
         SELECT days.day,count(usage.id) AS calls,
                count(DISTINCT user_id) FILTER (WHERE status BETWEEN 200 AND 299) AS active_users,
                coalesce((SELECT sum(labels) FROM prints WHERE prints.day=days.day),0) AS labels,
                count(usage.id) FILTER (WHERE status BETWEEN 200 AND 299) AS succeeded,
-               count(usage.id) FILTER (WHERE status >= 400) AS failed
+               count(usage.id) FILTER (WHERE status >= 400) AS failed,
+               count(usage.id) FILTER (WHERE status BETWEEN 400 AND 499) AS client_errors,
+               count(usage.id) FILTER (WHERE status >= 500) AS server_errors
         FROM days LEFT JOIN usage USING (day) GROUP BY days.day
       ),
       users AS (
@@ -140,9 +214,19 @@ def admin_usage(response: Response, days: Literal['7', '30', '90'] = '30',
         'previous',(SELECT row_to_json(previous) FROM previous WHERE {days}<90),
         'hourly',(SELECT coalesce(json_agg(hourly),'[]') FROM hourly),
         'errors',(SELECT coalesce(json_agg(latest_errors ORDER BY recorded_at DESC,id DESC),'[]') FROM latest_errors),
+        'error_summary',(SELECT coalesce(json_agg(error_summary ORDER BY count DESC,last_at DESC),'[]') FROM error_summary),
         'checked_at',now(),
-        'last_hour',(SELECT json_build_object('calls',count(*),'server_errors',count(*) FILTER (WHERE status>=500))
-                     FROM usage WHERE recorded_at >= now()-interval '1 hour'),
+        'last_hour',(SELECT json_build_object(
+                       'calls',count(*),
+                       'client_errors',count(*) FILTER (WHERE status BETWEEN 400 AND 499),
+                       'server_errors',count(*) FILTER (WHERE status>=500))
+                     FROM period_events WHERE recorded_at >= now()-interval '1 hour'),
+        'last_24h',(SELECT json_build_object(
+                       'calls',count(*),
+                       'client_errors',count(*) FILTER (WHERE status BETWEEN 400 AND 499),
+                       'server_errors',count(*) FILTER (WHERE status>=500))
+                     FROM period_events WHERE recorded_at >= now()-interval '24 hours'),
+        'last_server_error',(SELECT max(recorded_at) FROM period_events WHERE status>=500),
         'last_pdf',(SELECT max(recorded_at) FROM usage WHERE event='pdf_create' AND status BETWEEN 200 AND 299),
         'p95',(SELECT percentile_disc(0.95) WITHIN GROUP (ORDER BY duration_ms) FROM usage),
         'templates',(SELECT count(*) FROM label_templates WHERE deleted_at IS NULL{account_filter}),
@@ -155,3 +239,7 @@ def admin_usage(response: Response, days: Literal['7', '30', '90'] = '30',
         'users',(SELECT coalesce(json_agg(users ORDER BY calls DESC,username),'[]') FROM users),
         'recent',(SELECT coalesce(json_agg(recent ORDER BY recorded_at DESC,id DESC),'[]') FROM recent));
     """))
+    latency_ms = round((time.monotonic() - started) * 1000)
+    payload['db_latency_ms'] = latency_ms
+    payload['checks'] = dependency_checks(True, latency_ms)
+    return payload

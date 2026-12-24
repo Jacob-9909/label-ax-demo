@@ -3,7 +3,6 @@ import { useCallback, useRef } from 'react';
 import { useDialog } from '@/app/dialog';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { api, errorMessage } from '@/lib/api';
-import { revealResult } from '@/lib/browser';
 import type { Product, SourceFile } from '@/lib/types';
 import { resetImportedProducts, useTableState } from './stepState';
 import { rememberMapping, tableProblems, tableProducts, type TableResult } from './tableImport';
@@ -14,9 +13,6 @@ export function pdfImportSummary(modes: string[], fileCount = 1) {
   const counts = modes.reduce<Record<string, number>>((acc, mode) => ((acc[mode] = (acc[mode] || 0) + 1), acc), {});
   return `PDF 분석 완료: ${fileCount > 1 ? fileCount + '개 파일, ' : ''}${modes.length}쪽 중 ${Object.entries(counts).map(([mode, count]) => `${mode} ${count}쪽`).join(', ')}. 추출 결과를 확인해 주세요.`;
 }
-
-/** The stage notice is rendered by the workspace layout; animate it once the new text is in. */
-const revealNotice = () => requestAnimationFrame(() => revealResult(document.querySelector('#stage > .notice')));
 
 export function useImports() {
   const ws = useWorkspace();
@@ -53,7 +49,6 @@ export function useImports() {
     } finally {
       ws.setBusy(false);
     }
-    revealNotice();
   }, [ws, dialog, store]);
 
   const readTable = useCallback(async (file: File | null, sheet: string | null = null) => {
@@ -89,10 +84,25 @@ export function useImports() {
     setTable(t => ({ ...t, result: null, file: null, mapping: [], error: '' }));
     ws.setMessage(`${result.file}에서 상품 ${products.length}개를 불러왔습니다. 상품 목록에서 비어 있는 항목과 수량을 확인하세요.`
       + (saveFailed ? ' 이 브라우저에 열 매핑을 저장하지 못했습니다.' : ''));
-    revealNotice();
   }, [ws, dialog, store, setTable]);
 
   const cancelTable = useCallback(() => setTable(t => ({ ...t, result: null, file: null, mapping: [], error: '' })), [setTable]);
 
-  return { importPDF, readTable, importTable, cancelTable };
+  const loadSample = useCallback(async (kind: 'xlsx' | 'pdf') => {
+    if (ws.latest().busy) return;
+    const url = kind === 'xlsx' ? '/api/sample.xlsx' : '/api/sample.pdf';
+    const name = kind === 'xlsx' ? 'sample_products.xlsx' : 'sample_master.pdf';
+    try {
+      const blob = await (await api(url)).blob();
+      const file = new File([blob], name, { type: blob.type || (kind === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf') });
+      if (kind === 'xlsx') await readTable(file);
+      else await importPDF([file]);
+    } catch (err) {
+      const message = errorMessage(err);
+      if (kind === 'xlsx') setTable(t => ({ ...t, error: message }));
+      else ws.setMessage(message);
+    }
+  }, [ws, readTable, importPDF, setTable]);
+
+  return { importPDF, readTable, importTable, cancelTable, loadSample };
 }

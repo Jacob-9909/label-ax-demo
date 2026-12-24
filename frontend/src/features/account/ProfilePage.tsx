@@ -1,18 +1,33 @@
-import { IconAlertCircle, IconCircleCheck, IconLogout, IconUserCircle } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconCircleCheck,
+  IconDeviceDesktop,
+  IconLogout,
+  IconMoon,
+  IconPalette,
+  IconSun,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '@/app/session';
+import { useTheme, type ThemePreference } from '@/app/theme';
+import { DangerZoneModal } from '@/components/DangerZoneModal';
+import { SelectableCardGroup } from '@/components/SelectableCard';
+import { DEFAULT_SETTINGS } from '@/features/workspace/products';
 import { getJson, sendJson } from '@/lib/api';
-import type { SessionUser } from '@/lib/types';
+import type { SessionUser, WorkspaceData } from '@/lib/types';
 import { ActionButton } from './ActionButton';
 import { ActivitySection } from './ActivitySection';
 import { accountError, roleName, type Account, type ActivityEvent, type TrashItem } from './accounts';
 import { TrashSection } from './TrashSection';
 import { UsersSection } from './UsersSection';
 
-/** 내 계정: sign out, deleted templates, recent activity and, for admins, account management. */
+/** 내 계정: sign out, theme, deleted templates, recent activity, admin accounts and danger zone. */
 export function ProfilePage({ user }: { user: SessionUser }) {
   const { refresh } = useSession();
+  const { preference, setPreference } = useTheme();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -20,6 +35,9 @@ export function ProfilePage({ user }: { user: SessionUser }) {
   const [trash, setTrash] = useState<TrashItem[] | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
   const [filter, setFilter] = useState('');
+  const [dangerOpen, setDangerOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [dangerError, setDangerError] = useState('');
   const filterRef = useRef('');
   const activityRequest = useRef(0);
 
@@ -68,6 +86,27 @@ export function ProfilePage({ user }: { user: SessionUser }) {
     loadActivity().catch((err: unknown) => setError(accountError(err)));
   };
 
+  const resetWorkspace = async () => {
+    setResetting(true);
+    setDangerError('');
+    try {
+      const current = await getJson<WorkspaceData>('/api/workspace');
+      await sendJson('/api/workspace', 'PUT', {
+        revision: current.revision,
+        rows: [],
+        settings: DEFAULT_SETTINGS,
+        clear_source: true,
+      });
+      setDangerOpen(false);
+      setNotice('작업 공간을 초기화했습니다.');
+      await loadActivity();
+    } catch (err) {
+      setDangerError(accountError(err));
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <div className="account-page">
       {error && (
@@ -80,17 +119,87 @@ export function ProfilePage({ user }: { user: SessionUser }) {
           <IconUserCircle size={26} stroke={1.75} aria-hidden="true" />
           <span>{user.username}<span className="account-role-name"> / {roleName(user)}</span></span>
         </h1>
-        <ActionButton className="btn" action={logout}><IconLogout size={18} stroke={1.75} aria-hidden="true" />로그아웃</ActionButton>
+        <ActionButton className="btn btn-outlined" action={logout}><IconLogout size={18} stroke={1.75} aria-hidden="true" />로그아웃</ActionButton>
       </div>
       <div role="status" className="account-status">
         {notice && <div className="notice notice-success"><IconCircleCheck size={16} stroke={1.75} aria-hidden="true" />{notice}</div>}
       </div>
+      <section className="panel" aria-labelledby="theme-section-title">
+        <div className="panel-head">
+          <h2 id="theme-section-title" className="section-title"><IconPalette size={20} stroke={1.75} aria-hidden="true" />화면 테마</h2>
+        </div>
+        <div className="panel-body">
+          <SelectableCardGroup<ThemePreference>
+            ariaLabel="화면 테마 선택"
+            value={preference}
+            onChange={setPreference}
+            options={[
+              {
+                value: 'light',
+                title: '라이트 모드',
+                description: '밝은 표면과 또렷한 대비의 기본 화면',
+                icon: <IconSun size={18} stroke={1.75} aria-hidden="true" />,
+              },
+              {
+                value: 'dark',
+                title: '다크 모드',
+                description: '어두운 환경에 맞춘 깊은 차콜 계층 테마',
+                icon: <IconMoon size={18} stroke={1.75} aria-hidden="true" />,
+              },
+              {
+                value: 'system',
+                title: '시스템 설정 따름',
+                description: '운영체제 테마 변경에 맞춰 자동 전환',
+                icon: <IconDeviceDesktop size={18} stroke={1.75} aria-hidden="true" />,
+              },
+            ]}
+          />
+        </div>
+      </section>
       {user.is_admin && (
         <UsersSection accounts={accounts} currentUserId={user.id} run={run} setNotice={setNotice}
           onChanged={async () => { await loadUsers(); await loadActivity(); }} />
       )}
       <TrashSection items={trash} restore={restore} />
       <ActivitySection events={activity} accounts={accounts} filter={filter} onFilter={changeFilter} showFilter={user.is_admin} />
+      <section className="panel danger-zone-panel" aria-labelledby="danger-zone-title">
+        <div className="panel-head">
+          <h2 id="danger-zone-title" className="section-title">
+            <IconAlertTriangle size={20} stroke={1.75} aria-hidden="true" />위험 구역 (Danger Zone)
+          </h2>
+        </div>
+        <div className="panel-body">
+          <div className="danger-zone-row">
+            <div className="danger-zone-copy">
+              <strong>작업 공간 초기화</strong>
+              <p>현재 작업 공간의 상품 목록, 연결된 원본 파일, 배치 설정을 기본값으로 되돌립니다. 이 작업은 되돌리기 어렵습니다.</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger-outline"
+              onClick={() => { setDangerError(''); setDangerOpen(true); }}
+            >
+              작업 공간 초기화
+            </button>
+          </div>
+        </div>
+      </section>
+      <DangerZoneModal
+        open={dangerOpen}
+        title="작업 공간을 영구 초기화할까요?"
+        description="진행 중인 상품 데이터와 원본 파일 연결이 모두 제거되고 기본 설정으로 돌아갑니다."
+        impact={[
+          '작업 공간의 모든 상품 행이 삭제됩니다.',
+          '연결된 원본 PDF 및 표 파일이 해제됩니다.',
+          '라벨 크기와 글자 크기 설정이 기본값으로 초기화됩니다.',
+        ]}
+        confirmText={user.username}
+        confirmLabel="영구 초기화"
+        busy={resetting}
+        error={dangerError}
+        onClose={() => setDangerOpen(false)}
+        onConfirm={resetWorkspace}
+      />
     </div>
   );
 }

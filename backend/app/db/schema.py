@@ -69,7 +69,16 @@ def init_db():
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now());
       ALTER TABLE label_tickets ADD COLUMN IF NOT EXISTS screenshot bytea,
-        ADD COLUMN IF NOT EXISTS screenshot_mime text;
+        ADD COLUMN IF NOT EXISTS screenshot_mime text,
+        ADD COLUMN IF NOT EXISTS priority text NOT NULL DEFAULT 'normal'
+          CHECK (priority IN ('low','normal','high','urgent'));
+      CREATE TABLE IF NOT EXISTS label_ticket_comments (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        ticket_id bigint NOT NULL REFERENCES label_tickets(id) ON DELETE CASCADE,
+        user_id bigint NOT NULL REFERENCES label_users(id),
+        body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+        created_at timestamptz NOT NULL DEFAULT now());
+      CREATE INDEX IF NOT EXISTS label_ticket_comments_ticket ON label_ticket_comments(ticket_id, id);
       CREATE TABLE IF NOT EXISTS label_sessions (
         digest text PRIMARY KEY, user_id bigint NOT NULL REFERENCES label_users(id),
         expires_at timestamptz NOT NULL);
@@ -80,7 +89,13 @@ def init_db():
         user_id bigint REFERENCES label_users(id),
         event text NOT NULL, target text NOT NULL,
         status integer, duration_ms integer);
+      ALTER TABLE label_events
+        ADD COLUMN IF NOT EXISTS method text,
+        ADD COLUMN IF NOT EXISTS error_code text,
+        ADD COLUMN IF NOT EXISTS error_detail text,
+        ADD COLUMN IF NOT EXISTS request_id text;
       CREATE INDEX IF NOT EXISTS label_events_recorded_at ON label_events(recorded_at);
+      CREATE INDEX IF NOT EXISTS label_events_errors_recorded_at ON label_events(recorded_at DESC, id DESC) WHERE status >= 400;
       DELETE FROM label_events WHERE recorded_at < now() - interval '90 days';
       ALTER TABLE label_history ADD COLUMN IF NOT EXISTS actor_id bigint REFERENCES label_users(id);
       ALTER TABLE label_history ALTER COLUMN actor_id SET DEFAULT nullif(current_setting('label.actor_id', true),'')::bigint;
@@ -164,4 +179,14 @@ def init_db():
       COMMENT ON COLUMN label_template_shares.layout IS '공유한 디자인 복사본';
       COMMENT ON COLUMN label_template_shares.created_at IS '공유 시작 시각';
       COMMENT ON COLUMN label_template_shares.expires_at IS '공유 종료 시각';
+      COMMENT ON COLUMN label_events.method IS '요청 방식';
+      COMMENT ON COLUMN label_events.error_code IS '오류 분류';
+      COMMENT ON COLUMN label_events.error_detail IS '오류 요약';
+      COMMENT ON COLUMN label_events.request_id IS '요청 추적 번호';
+      COMMENT ON COLUMN label_ticket_comments.id IS '댓글 번호';
+      COMMENT ON COLUMN label_ticket_comments.ticket_id IS '개선 요청 번호';
+      COMMENT ON COLUMN label_ticket_comments.user_id IS '작성자 번호';
+      COMMENT ON COLUMN label_ticket_comments.body IS '댓글 내용';
+      COMMENT ON COLUMN label_ticket_comments.created_at IS '작성 시각';
+      COMMENT ON COLUMN label_tickets.priority IS '중요도';
       COMMIT;''')

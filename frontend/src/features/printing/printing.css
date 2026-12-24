@@ -119,7 +119,21 @@
 /* ---------- Footer, empty state ---------- */
 .printing-step .print-footer { justify-content: space-between; margin-top: var(--space-4); }
 .printing-step .print-empty { display: grid; justify-items: start; gap: var(--space-3); }
-.printing-step .print-empty .page-lede { margin: 0; }
+.printing-step .print-empty .page-lede { margin: 0; max-width: 68ch; }
+.printing-step .print-empty-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+.printing-step .print-empty-flow strong { color: var(--color-accent-ink); font-weight: var(--weight-semibold); }
+.printing-step .print-empty-flow svg { color: var(--color-ink-subtle); flex: none; }
 
 /* The list turns into stacked cards when its box is narrow. */
 @container (max-width: 860px) {

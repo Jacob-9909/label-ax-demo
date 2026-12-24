@@ -1,11 +1,13 @@
-import { IconBook2, IconDesk, IconLayoutDashboard, IconTag, IconTicket, IconUserCircle, type Icon } from '@tabler/icons-react';
+import { IconBook2, IconDesk, IconLayoutDashboard, IconMoon, IconSun, IconTag, IconTicket, IconUserCircle, type Icon } from '@tabler/icons-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { BackToTop } from '@/components/BackToTop';
 import { useSession } from './session';
+import { useTheme } from './theme';
 
 export const WORKSPACE_STEPS = [
   { path: '/products', label: '상품 준비' },
-  { path: '/labels', label: '라벨 인쇄' },
   { path: '/templates', label: '템플릿 관리' },
+  { path: '/labels', label: '라벨 인쇄' },
 ] as const;
 
 export const isWorkspacePath = (pathname: string) => WORKSPACE_STEPS.some(step => step.path === pathname);
@@ -21,8 +23,10 @@ const SERVICES: { path: string; label: string; icon: Icon }[] = [
 export function AppLayout() {
   const { info } = useSession();
   const { pathname } = useLocation();
+  const { resolved, toggle } = useTheme();
   const user = info?.user;
   const inWorkspace = isWorkspacePath(pathname);
+  const ThemeIcon = resolved === 'dark' ? IconSun : IconMoon;
 
   return (
     <>
@@ -40,18 +44,29 @@ export function AppLayout() {
             ))}
           </nav>
         )}
-        {user && (
-          <nav className="service-nav" aria-label="서비스 메뉴">
-            {SERVICES.map(({ path, label, icon: ItemIcon }) => {
-              const content = <><ItemIcon size={17} stroke={1.75} aria-hidden="true" /><span className="nav-text">{label}</span></>;
-              if (path === '/admin' && !user.is_admin) {
-                return <button key={path} type="button" popoverTarget="admin-access-note" aria-label={label}>{content}</button>;
-              }
-              const current = path === '/products' ? inWorkspace : pathname.startsWith(path);
-              return <Link key={path} to={path} aria-label={label} aria-current={current ? 'page' : undefined}>{content}</Link>;
-            })}
-          </nav>
-        )}
+        <div className="header-end">
+          {user && (
+            <nav className="service-nav" aria-label="서비스 메뉴">
+              {SERVICES.map(({ path, label, icon: ItemIcon }) => {
+                const content = <><ItemIcon size={17} stroke={1.75} aria-hidden="true" /><span className="nav-text">{label}</span></>;
+                if (path === '/admin' && !user.is_admin) {
+                  return <button key={path} type="button" popoverTarget="admin-access-note" aria-label={label}>{content}</button>;
+                }
+                const current = path === '/products' ? inWorkspace : pathname.startsWith(path);
+                return <Link key={path} to={path} aria-label={label} aria-current={current ? 'page' : undefined}>{content}</Link>;
+              })}
+            </nav>
+          )}
+          <button
+            type="button"
+            className="header-theme-toggle"
+            onClick={toggle}
+            aria-label={resolved === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+            title={resolved === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+          >
+            <ThemeIcon size={18} stroke={1.75} aria-hidden="true" />
+          </button>
+        </div>
         {user && !user.is_admin && (
           <div id="admin-access-note" className="popover-note" popover="auto" role="status">관리자 계정에서만 관리자 현황을 열 수 있습니다.</div>
         )}
@@ -59,6 +74,7 @@ export function AppLayout() {
       <main className="app-main" id="main">
         <Outlet />
       </main>
+      <BackToTop />
     </>
   );
 }

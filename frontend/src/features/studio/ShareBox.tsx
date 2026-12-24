@@ -1,4 +1,5 @@
-import { IconRefresh } from '@tabler/icons-react';
+import { IconRefresh, IconShare } from '@tabler/icons-react';
+import { CountBadge } from '@/components/Badge';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import type { SharesApi } from './useShares';
 
@@ -12,6 +13,9 @@ export function ShareBox({ shares }: { shares: SharesApi }) {
   return (
     <details ref={boxRef} className="share-box disclosure" id="workspace-shares" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary>
+        <CountBadge count={count} label={`공유 중인 템플릿 ${count}건`}>
+          <IconShare size={16} stroke={1.75} aria-hidden="true" />
+        </CountBadge>
         템플릿 공유함
         {count > 0 && <span className="badge badge-accent tabular">{count}</span>}
         <span id="share-feedback" className="share-feedback" role="status">{feedback}</span>
@@ -29,7 +33,7 @@ export function ShareBox({ shares }: { shares: SharesApi }) {
           : list.items.map(s => (
             <div className="share-entry" key={s.id}>
               <span>
-                <strong>{s.name}</strong>
+                <strong className="truncate-1" title={s.name}>{s.name}</strong>
                 <small>{s.vendor} / {s.username} / {expires(s.expires_at)}까지</small>
               </span>
               {s.user_id === user.id

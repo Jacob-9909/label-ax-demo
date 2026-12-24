@@ -1,7 +1,9 @@
 import { IconAlertCircle, IconPaperclip, IconTicket, IconX } from '@tabler/icons-react';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ClipboardEvent, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ClipboardEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 import { errorMessage } from '@/lib/api';
-import { SCREENSHOT_ERROR, screenshotAllowed, screenshotBase64, type NewTicket, type TicketKind } from './tickets';
+import { PRIORITIES, PRIORITY_KEYS, SCREENSHOT_ERROR, screenshotAllowed, screenshotBase64, type NewTicket, type TicketKind, type TicketPriority } from './tickets';
 
 interface Props {
   open: boolean;
@@ -20,6 +22,7 @@ interface Attachment { file: File; url: string }
 export function TicketDialog({ open, pending, onClose, create, onCreated }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -29,10 +32,42 @@ export function TicketDialog({ open, pending, onClose, create, onCreated }: Prop
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
       titleRef.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
+    } else if (!open && dialog.open) {
+      dialog.close();
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev?.isConnected) requestAnimationFrame(() => prev.focus({ preventScroll: true }));
+    }
   }, [open]);
+
+  const handleClose = () => {
+    onClose();
+    const prev = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (prev?.isConnected) requestAnimationFrame(() => prev.focus({ preventScroll: true }));
+  };
+
+  const trapFocus = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key !== 'Tab' || !ref.current) return;
+    const nodes = Array.from(ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.offsetParent !== null);
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const onBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === ref.current) ref.current?.close();
+  };
 
   // Release the preview URL when it is replaced or the page unmounts.
   useEffect(() => () => { if (attachment) URL.revokeObjectURL(attachment.url); }, [attachment]);
@@ -71,6 +106,7 @@ export function TicketDialog({ open, pending, onClose, create, onCreated }: Prop
     try {
       const ticket: NewTicket = {
         kind: String(data.get('kind')) as TicketKind,
+        priority: String(data.get('priority') ?? 'normal') as TicketPriority,
         title: String(data.get('title') ?? ''),
         description: String(data.get('description') ?? ''),
       };
@@ -89,19 +125,32 @@ export function TicketDialog({ open, pending, onClose, create, onCreated }: Prop
   }
 
   return (
-    <dialog ref={ref} className="dialog ticket-dialog" aria-labelledby={`${id}-title`} onClose={onClose}>
+    <dialog ref={ref} className="dialog ticket-dialog" aria-modal="true" aria-labelledby={`${id}-title`} onClose={handleClose} onKeyDown={trapFocus} onClick={onBackdropClick}>
       <form className="dialog-content" onSubmit={submit}>
+        <button type="button" className="btn btn-quiet btn-icon dialog-close" aria-label="닫기" onClick={onClose}>
+          <IconX size={18} stroke={1.75} aria-hidden="true" />
+        </button>
         <div className="dialog-heading">
-          <IconTicket size={20} stroke={1.75} aria-hidden="true" />
+          <span className="dialog-heading-icon" aria-hidden="true">
+            <IconTicket size={18} stroke={1.75} />
+          </span>
           <h2 id={`${id}-title`}>개선 요청 등록</h2>
         </div>
-        <label className="field">
-          <span className="field-label">유형</span>
-          <select name="kind" defaultValue="bug">
-            <option value="bug">버그</option>
-            <option value="improvement">개선</option>
-          </select>
-        </label>
+        <div className="ticket-form-row">
+          <label className="field">
+            <span className="field-label">유형</span>
+            <select name="kind" defaultValue="bug">
+              <option value="bug">버그</option>
+              <option value="improvement">개선</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">중요도</span>
+            <select name="priority" defaultValue="normal">
+              {PRIORITY_KEYS.map(value => <option key={value} value={value}>{PRIORITIES[value]}</option>)}
+            </select>
+          </label>
+        </div>
         <label className="field">
           <span className="field-label">제목</span>
           <input ref={titleRef} name="title" maxLength={120} required />

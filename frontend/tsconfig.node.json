@@ -28,6 +28,11 @@
     "vite.config.ts",
     "playwright.config.ts",
     "tests",
-    "src/lib"
+    "src/lib",
+    "src/features/tickets/tickets.ts",
+    "src/app/theme.tsx",
+    "src/components/BackToTop.tsx",
+    "src/components/Badge.tsx",
+    "src/components/Truncate.tsx"
   ]
 }

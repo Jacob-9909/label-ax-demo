@@ -43,7 +43,15 @@ export function UsersSection({ accounts, currentUserId, run, setNotice, onChange
   const toggle = (account: Account) => run(async () => {
     if (account.active && !await dialog.confirm(
       `${account.username} 계정을 비활성화하면 로그인 중인 세션도 종료됩니다. 계속할까요?`,
-      { title: '계정 비활성화', confirmLabel: '비활성화', danger: true },
+      {
+        title: '계정 비활성화',
+        confirmLabel: '비활성화',
+        danger: true,
+        impact: [
+          '해당 계정의 현재 로그인 세션이 즉시 만료됩니다.',
+          '다시 활성화하기 전까지 작업실에 접근할 수 없습니다.',
+        ],
+      },
     )) return;
     await sendJson(`/api/users/${account.id}`, 'PATCH', { active: !account.active });
     await onChanged();

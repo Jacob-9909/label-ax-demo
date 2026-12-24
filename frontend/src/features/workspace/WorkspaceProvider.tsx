@@ -15,6 +15,7 @@ import { useDialog } from '@/app/dialog';
 import { useUser } from '@/app/session';
 import { api, errorMessage, getJson, sendJson } from '@/lib/api';
 import type { Layout, Product, SessionUser, SourceFile, Template, WorkspaceData } from '@/lib/types';
+import type { ToastAction } from '@/components/Toast';
 import { PersistentStore, usePersistentStoreState } from './persistentState';
 import { DEFAULT_SETTINGS } from './products';
 
@@ -33,6 +34,14 @@ export interface DraftParts {
 /** Runs before leaving the current step. Return false to stay. `next` is the target pathname. */
 export type LeaveGuard = (next: string) => Promise<boolean>;
 
+export type SnackbarTone = 'info' | 'success' | 'error';
+
+export interface SnackbarOptions {
+  tone?: SnackbarTone;
+  action?: ToastAction;
+  celebrate?: boolean;
+}
+
 interface WorkspaceValue {
   user: SessionUser;
   loaded: boolean;
@@ -49,6 +58,15 @@ interface WorkspaceValue {
   /** Status line shown above the 상품 준비 and 라벨 인쇄 steps. */
   message: string;
   setMessage: (message: string) => void;
+  /** Optional snackbar metadata for undo actions and completion animations. */
+  snackbarTone: SnackbarTone;
+  snackbarAction: ToastAction | null;
+  snackbarCelebrate: boolean;
+  showSnackbar: (message: string, options?: SnackbarOptions) => void;
+  clearSnackbar: () => void;
+  /** Number of PDFs generated in the current session, for the 4-step progress stepper. */
+  printedCount: number;
+  markPrinted: (count: number) => void;
   /** Save rows and settings with the revision check. Sets `message` and returns false on failure. */
   persist: (rows: Product[], settings?: Layout, clearSource?: boolean) => Promise<boolean>;
   /** Adopt a workspace the server already saved (after an import). */
@@ -77,8 +95,37 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [sourceName, setSourceName] = useState('');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [busy, setBusyState] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessageState] = useState('');
+  const [snackbarTone, setSnackbarTone] = useState<SnackbarTone>('info');
+  const [snackbarAction, setSnackbarAction] = useState<ToastAction | null>(null);
+  const [snackbarCelebrate, setSnackbarCelebrate] = useState(false);
+  const [printedCount, setPrintedCount] = useState(0);
   const [store] = useState(() => new PersistentStore());
+
+  const setMessage = useCallback((next: string) => {
+    setMessageState(next);
+    setSnackbarTone('info');
+    setSnackbarAction(null);
+    setSnackbarCelebrate(false);
+  }, []);
+
+  const showSnackbar = useCallback((next: string, options: SnackbarOptions = {}) => {
+    setMessageState(next);
+    setSnackbarTone(options.tone ?? 'info');
+    setSnackbarAction(options.action ?? null);
+    setSnackbarCelebrate(Boolean(options.celebrate));
+  }, []);
+
+  const clearSnackbar = useCallback(() => {
+    setMessageState('');
+    setSnackbarTone('info');
+    setSnackbarAction(null);
+    setSnackbarCelebrate(false);
+  }, []);
+
+  const markPrinted = useCallback((count: number) => {
+    setPrintedCount(count);
+  }, []);
 
   const latestRef = useRef({ rows, revision, settings, busy });
   latestRef.current = { rows, revision, settings, busy };
@@ -113,7 +160,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setRows(next);
       setSettings(layout);
       setRevision(result.revision);
-      if (clearSource) { setSourceName(''); setSources([]); }
+      if (clearSource) { setSourceName(''); setSources([]); setPrintedCount(0); }
       setMessage('');
       return true;
     } catch (err) {
@@ -122,12 +169,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [setBusy]);
+  }, [setBusy, setMessage]);
 
   const replace = useCallback((data: { rows: Product[]; revision: number; sources?: SourceFile[] }) => {
     latestRef.current = { ...latestRef.current, rows: data.rows, revision: data.revision };
     setRows(data.rows);
     setRevision(data.revision);
+    setPrintedCount(0);
     if (data.sources) {
       setSources(data.sources);
       setSourceName(data.sources[0]?.name || '');
@@ -232,8 +280,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WorkspaceValue>(() => ({
     user, loaded, rows, revision, settings, sources, sourceName, templates, setTemplates, busy, setBusy,
-    message, setMessage, persist, replace, latest, store, setDraftPart, addLeaveGuard,
-  }), [user, loaded, rows, revision, settings, sources, sourceName, templates, busy, setBusy, message, persist, replace, latest, store, setDraftPart, addLeaveGuard]);
+    message, setMessage, snackbarTone, snackbarAction, snackbarCelebrate, showSnackbar, clearSnackbar,
+    printedCount, markPrinted, persist, replace, latest, store, setDraftPart, addLeaveGuard,
+  }), [user, loaded, rows, revision, settings, sources, sourceName, templates, busy, setBusy,
+    message, setMessage, snackbarTone, snackbarAction, snackbarCelebrate, showSnackbar, clearSnackbar,
+    printedCount, markPrinted, persist, replace, latest, store, setDraftPart, addLeaveGuard]);
 
   return <WorkspaceContext value={value}>{children}</WorkspaceContext>;
 }

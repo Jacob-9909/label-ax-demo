@@ -1,7 +1,7 @@
 /** Template-level actions: open, copy, delete, start new, save, and switch between grid and free layout. */
 import { useCallback, useRef } from 'react';
 import { revealResult } from '@/lib/browser';
-import { api, errorMessage, sendJson } from '@/lib/api';
+import { api, errorMessage, getJson, sendJson } from '@/lib/api';
 import { resetCellFontSizes, resizeGridAxis, scaleGridAxis, type Axis } from '@/lib/grid';
 import type { CellKey, Template } from '@/lib/types';
 import { usePersistentState } from '@/features/workspace/WorkspaceProvider';
@@ -38,7 +38,15 @@ export function useTemplateActions() {
   const deleteTemplate = useCallback(async (id: number) => {
     if (latest().busy) return;
     const list = templatesRef.current, position = list.findIndex(t => t.id === id), template = list[position];
-    if (!template || !await dialog.confirm(`「${template.name}」을(를) 목록에서 삭제할까요? 이미 적용한 상품의 라벨은 그대로 사용할 수 있습니다.`, { danger: true })) return;
+    if (!template || !await dialog.confirm(`「${template.name}」을(를) 목록에서 삭제할까요? 이미 적용한 상품의 라벨은 그대로 사용할 수 있습니다.`, {
+      title: '템플릿 삭제',
+      confirmLabel: '삭제',
+      danger: true,
+      impact: [
+        '목록에서 숨겨지며 내 계정의 삭제한 템플릿에서 복원할 수 있습니다.',
+        '이미 적용한 상품의 라벨은 그대로 유지됩니다.',
+      ],
+    })) return;
     setBusy(true);
     let deleted = false;
     try {
@@ -46,7 +54,22 @@ export function useTemplateActions() {
       deleted = true;
       setTemplates(items => items.filter(t => t.id !== template.id));
       if (get().editing?.id === template.id) setState({ ...get(), editing: null, dirty: true });
-      setMessage('템플릿을 삭제했습니다.');
+      ws.showSnackbar('항목을 삭제했어요', {
+        tone: 'info',
+        action: {
+          label: '되돌리기',
+          onClick: async () => {
+            try {
+              await sendJson(`/api/templates/${template.id}/restore?revision=${template.revision + 1}`, 'POST');
+              const refreshed = await getJson<Template[]>('/api/templates');
+              setTemplates(sortTemplates(refreshed));
+              ws.showSnackbar('템플릿 삭제를 취소했어요.', { tone: 'success', celebrate: true });
+            } catch (err) {
+              setMessage(errorMessage(err));
+            }
+          },
+        },
+      });
     } catch (err) {
       setMessage(errorMessage(err));
     } finally {
@@ -54,7 +77,7 @@ export function useTemplateActions() {
     }
     const neighbour = deleted ? list[position + 1] ?? list[position - 1] : template;
     focusLater(neighbour ? `[data-edit-template="${neighbour.id}"]` : '#new-template');
-  }, [latest, dialog, setBusy, setTemplates, get, setState, setMessage, focusLater]);
+  }, [latest, dialog, setBusy, setTemplates, get, setState, setMessage, focusLater, ws]);
 
   const newTemplate = useCallback(async () => {
     if (latest().busy) return;
@@ -75,7 +98,7 @@ export function useTemplateActions() {
       setTemplates(list => sortTemplates([...list.filter(t => t.id !== saved.id), saved]));
       setState({ ...get(), editing: saved, previousBlocks: null, dirty: false });
       setSearch('');
-      setMessage(`${saved.vendor} / ${saved.name} 템플릿을 저장했습니다.`);
+      ws.showSnackbar(`${saved.vendor} / ${saved.name} 템플릿을 저장했습니다.`, { tone: 'success', celebrate: true });
     } catch (err) {
       setMessage(errorMessage(err));
     } finally {
@@ -83,7 +106,7 @@ export function useTemplateActions() {
     }
     // The form was disabled while saving; give focus back to where it was.
     if (active) focusLater(() => (active.isConnected ? active : null));
-  }, [latest, rootRef, setBusy, get, setTemplates, setState, setSearch, setMessage, focusLater]);
+  }, [latest, rootRef, setBusy, get, setTemplates, setState, setSearch, setMessage, focusLater, ws]);
 
   const switchMode = useCallback(async (value: Mode) => {
     const current = get();

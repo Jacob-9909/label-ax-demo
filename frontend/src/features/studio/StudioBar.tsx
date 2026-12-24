@@ -52,7 +52,7 @@ export function StudioBar() {
             <IconDeviceFloppy {...ICON} />{editing ? '구성 저장' : '템플릿 저장'}
           </button>
         </div>
-        <button type="button" className="btn" disabled={!ws.rows.length} onClick={() => navigate('/labels')}>
+        <button type="button" className="btn btn-tonal" disabled={!ws.rows.length} onClick={() => navigate('/labels')}>
           라벨 인쇄<IconArrowRight {...ICON} />
         </button>
       </div>

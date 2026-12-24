@@ -5,16 +5,30 @@ import { mockApi, pageErrors, type MockCall } from './mock-api';
 function usage(days: number, byAccount: boolean) {
   const daily = Array.from({ length: days }, (_, i) => ({
     active_users: i % 5, calls: i % 16, labels: i * 4, day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
-    succeeded: (i * 7) % 17, failed: i % 3,
+    succeeded: (i * 7) % 17, failed: i % 3, client_errors: i % 3, server_errors: i === days - 1 ? 1 : 0,
   }));
   return {
     label_calendar: Array.from({ length: 365 }, (_, i) => ({ day: new Date(Date.UTC(2025, 0, 31 + i)).toISOString().slice(0, 10), labels: i % 29 })),
-    last_hour: { calls: 4, server_errors: 1 }, last_pdf: null, checked_at: '2026-01-30T04:00:00Z',
+    last_hour: { calls: 4, client_errors: 1, server_errors: 1 },
+    last_24h: { calls: 12, client_errors: 2, server_errors: 1 },
+    last_server_error: '2026-01-30T01:00:00Z',
+    last_pdf: null, checked_at: '2026-01-30T04:00:00Z', db_latency_ms: 12,
+    checks: [
+      { id: 'db', label: 'PostgreSQL', ok: true, detail: '응답 12 ms' },
+      { id: 'ocr_model', label: 'OCR 탐지 모델', ok: true, detail: 'PP-OCRv6 모델 파일 확인됨' },
+      { id: 'pdf_font', label: 'PDF 한글 폰트', ok: true, detail: '한글 폰트 준비됨' },
+    ],
     previous: days === 90 ? null : { calls: 200, active_users: 4, labels: 1000 },
     hourly: [{ weekday: 1, hour: 10, calls: 80 }, { weekday: 4, hour: 17, calls: 45 }],
     template_usage: [{ template_key: '1', name: '굿즈', vendor: '인쇄사', labels: 310 }, { template_key: 'default', labels: 100 }],
     untracked_labels: 10, p95: 230,
-    errors: [{ event: 'pdf_create', status: 503, username: 'manager', recorded_at: '2026-01-30T01:00:00Z' }],
+    error_summary: [
+      { event: 'pdf_create', method: 'POST', target: '/api/render', status: 503, error_code: 'db_unavailable', count: 2, last_at: '2026-01-30T01:00:00Z', sample_detail: 'PostgreSQL 연결에 실패했습니다.' },
+    ],
+    errors: [
+      { event: 'pdf_create', method: 'POST', target: '/api/render', status: 503, username: 'manager', duration_ms: 789, error_code: 'db_unavailable', error_detail: 'PostgreSQL 연결에 실패했습니다.', request_id: 'a1b2c3d4e5f6', recorded_at: '2026-01-30T01:00:00Z' },
+      { event: 'product_import', method: 'POST', target: '/api/import', status: 400, username: 'editor', duration_ms: 42, error_code: 'bad_request', error_detail: '파일 형식을 확인하세요.', request_id: 'f6e5d4c3b2a1', recorded_at: '2026-01-30T00:30:00Z' },
+    ],
     range_start: daily[0].day, range_end: daily.at(-1)!.day,
     accounts: [{ id: 2, username: 'editor', active: true }, { id: 3, username: 'manager', active: true }],
     account_days: daily.flatMap((row, i) => [{ day: row.day, user_id: 2, calls: (i % 5) + 1 }, { day: row.day, user_id: 3, calls: (i % 7) + 1 }]),
@@ -130,8 +144,22 @@ test('admin dashboard renders KPIs, charts, tooltips and the three views', async
     expect(await noOverflow(page)).toBe(true);
 
     await page.getByRole('tab', { name: /운영 상태/ }).click();
+    await expect(page.locator('.health-verdict')).toContainText('장애 의심');
+    await expect(page.locator('.health-checks')).toContainText('12 ms');
+    await expect(page.locator('.health-checks')).toContainText('OCR 탐지 모델');
+    await expect(page.locator('.health-summary')).toContainText('전체 1시간 1건 / 24시간 1건');
     await expect(page.locator('.health-summary')).toContainText('230 ms');
-    await expect(page.getByRole('region', { name: '최근 오류' })).toContainText('503');
+    await expect(page.getByRole('region', { name: '오류 유형별 집계' })).toContainText('DB 연결 오류');
+    await expect(page.locator('.health-daily-list')).toContainText('5xx 1');
+    const errorTable = page.getByRole('region', { name: '최근 오류' });
+    await expect(errorTable).toContainText('POST /api/render');
+    await expect(errorTable).toContainText('a1b2c3d4e5f6');
+    await expect(errorTable).toContainText('PostgreSQL 연결에 실패했습니다.');
+    await expect(errorTable.locator('tbody tr')).toHaveCount(1);
+    await page.getByRole('button', { name: /^전체/ }).click();
+    await expect(errorTable.locator('tbody tr')).toHaveCount(2);
+    await page.getByRole('button', { name: /5xx 서버 오류/ }).click();
+    await expect(errorTable.locator('tbody tr')).toHaveCount(1);
     expect(await noOverflow(page)).toBe(true);
     await page.getByRole('tab', { name: '사용 개요' }).click();
   }

@@ -16,8 +16,8 @@ export function FeatureBars({ features }: { features: FeatureUsage[] }) {
 
   const rows = [...features]
     .map(row => ({
-      event: row.event,
-      label: featureName(row.event),
+      id: row.event + ':' + (row.target ?? ''),
+      label: featureName(row.event, row.target),
       total: row.calls,
       values: { succeeded: row.succeeded, failed: row.failed, other: Math.max(0, row.calls - row.failed - row.succeeded) },
     }))
@@ -30,7 +30,7 @@ export function FeatureBars({ features }: { features: FeatureUsage[] }) {
       <Legend items={SERIES} />
       <ul className="usage-bars">
         {rows.map(row => {
-          const owner = 'feature-' + row.event;
+          const owner = 'feature-' + row.id;
           const open = (li: HTMLLIElement) => {
             const box = li.querySelector('.usage-track')!.getBoundingClientRect();
             show({
@@ -39,7 +39,7 @@ export function FeatureBars({ features }: { features: FeatureUsage[] }) {
             });
           };
           return (
-            <li key={row.event} tabIndex={0}
+            <li key={row.id} tabIndex={0}
               onPointerEnter={e => open(e.currentTarget)} onFocus={e => open(e.currentTarget)}
               onPointerLeave={() => hide(owner)} onBlur={() => hide(owner)}>
               <span>{row.label}</span>

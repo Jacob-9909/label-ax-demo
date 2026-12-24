@@ -7,6 +7,15 @@ export interface DailyUsage {
   labels: number;
   succeeded: number;
   failed: number;
+  client_errors?: number;
+  server_errors?: number;
+}
+
+export interface HealthCheck {
+  id: string;
+  label: string;
+  ok: boolean;
+  detail: string;
 }
 
 export interface AccountOption { id: number; username: string; active: boolean }
@@ -15,6 +24,7 @@ export interface RecentMix { event: string; week: number; month: number }
 
 export interface FeatureUsage {
   event: string;
+  target?: string | null;
   calls: number;
   succeeded: number;
   failed: number;
@@ -39,8 +49,24 @@ export interface EventRecord {
   recorded_at: string;
   username: string | null;
   event: string;
+  method?: string | null;
+  target?: string | null;
   status: number | null;
   duration_ms?: number | null;
+  error_code?: string | null;
+  error_detail?: string | null;
+  request_id?: string | null;
+}
+
+export interface ErrorSummary {
+  event: string;
+  method?: string | null;
+  target?: string | null;
+  status: number;
+  error_code?: string | null;
+  count: number;
+  last_at: string;
+  sample_detail?: string | null;
 }
 
 export interface TemplateUsage { template_key: string; vendor?: string | null; name?: string | null; labels: number }
@@ -66,8 +92,13 @@ export interface AdminUsage {
   template_usage: TemplateUsage[];
   hourly: HourlyUsage[];
   errors: EventRecord[];
+  error_summary?: ErrorSummary[];
+  checks?: HealthCheck[];
   checked_at: string;
-  last_hour: { calls: number; server_errors: number };
+  db_latency_ms?: number | null;
+  last_hour: { calls: number; client_errors?: number; server_errors: number };
+  last_24h?: { calls: number; client_errors?: number; server_errors: number };
+  last_server_error?: string | null;
   last_pdf: string | null;
   p95: number | null;
   account_days: AccountDay[];

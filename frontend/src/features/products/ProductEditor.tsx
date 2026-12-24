@@ -1,5 +1,6 @@
 import { IconExternalLink } from '@tabler/icons-react';
 import type { FormEvent } from 'react';
+import { MiddleTruncate } from '@/components/Truncate';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { fieldErrors, isInteger, needsReview, PRODUCT_FIELDS, quantityIssue } from '@/features/workspace/products';
 import type { Product, SourceFile } from '@/lib/types';
@@ -26,7 +27,7 @@ function formErrors(values: ProductValues, index: number, rows: Product[]) {
 
 export function SourceProvenance({ row, sources }: { row: Product; sources: SourceFile[] }) {
   const file = sources.find(s => s.index === row.source_index);
-  return file ? <small className="source-provenance">{file.name} / {row.source_page}쪽</small> : null;
+  return file ? <small className="source-provenance"><MiddleTruncate text={file.name} maxLength={24} /> / {row.source_page}쪽</small> : null;
 }
 
 /** The product's page of the imported PDF, next to the form. */
@@ -99,7 +100,7 @@ export function ProductEditor({ editing, inline }: { editing: ProductEditing; in
         <div className="button-row editor-actions">
           <button type="button" className="btn" id="cancel-edit" onClick={() => void editing.cancel()}>취소</button>
           <button type="submit" className="btn btn-primary" id="save-edit">변경 사항 저장</button>
-          {others && <button type="submit" className="btn" id="next-error">저장 후 다음 오류</button>}
+          {others && <button type="submit" className="btn btn-tonal" id="next-error">저장 후 다음 오류</button>}
         </div>
       </form>
     </div>

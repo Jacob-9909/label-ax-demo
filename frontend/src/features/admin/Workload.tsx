@@ -71,12 +71,19 @@ function TemplateRankPanel({ data }: { data: AdminUsage }) {
 }
 
 export function Workload({ data }: { data: AdminUsage }) {
+  const days = data.label_calendar;
+  const max = days.length ? Math.max(...days.map(row => row.labels)) : 0;
+  const bestDay = max ? days.find(row => row.labels === max) : undefined;
+  const summary = bestDay ? '최다 생성일 ' + bestDay.day + ' ' + count(max) + '장' : '생성된 라벨이 없습니다.';
+  const [calendarCaption, setCalendarCaption] = useState<string | null>(null);
+
   return (
     <>
       <WeekdayPanel hourly={data.hourly} />
       <TemplateRankPanel data={data} />
-      <Panel icon={IconChartHistogram} title={<>일별 라벨 생성량 <small>최근 1년</small></>} full>
-        <LabelCalendar days={data.label_calendar} />
+      <Panel icon={IconChartHistogram} title={<>일별 라벨 생성량 <small>최근 1년</small></>}
+        lede={days.length ? <span className="chart-caption">{calendarCaption ?? summary}</span> : undefined} full>
+        <LabelCalendar days={days} onCaption={setCalendarCaption} />
       </Panel>
     </>
   );

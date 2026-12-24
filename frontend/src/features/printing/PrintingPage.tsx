@@ -1,7 +1,8 @@
-import { IconFileDownload, IconFileExport, IconListCheck, IconPencil, IconPrinter, IconTemplate } from '@tabler/icons-react';
+import { IconArrowRight, IconBook, IconDownload, IconFileDownload, IconFileExport, IconListCheck, IconPencil, IconPrinter, IconTemplate, IconX } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDialog } from '@/app/dialog';
+import { AnimatedCheckmark } from '@/components/AnimatedCheckmark';
 import { ProductEditor } from '@/features/products/ProductEditor';
 import { useLabelDrafts, usePdfNames, usePdfPicks, usePreview, usePublishDrafts, useSortBy } from '@/features/products/stepState';
 import { useFocusAfterRender } from '@/features/products/useFocusAfterRender';
@@ -31,6 +32,7 @@ export function PrintingPage() {
   const [, , clearPreview] = usePreview();
   const [located, setLocated] = useState<number | null>(null);
   const [batchResult, setBatchResult] = useState('');
+  const [completedCount, setCompletedCount] = useState<number | null>(null);
   const resultTimer = useRef(0);
   usePublishDrafts();
   useEffect(() => () => clearTimeout(resultTimer.current), []);
@@ -89,11 +91,12 @@ export function PrintingPage() {
       if (checkOnly) {
         const message = [`${picked.length}개 상품, ${result.count}장 검수 완료. 글자 넘침이 없습니다.`, ...warnings].join('\n');
         ws.setMessage(message);
-        const shown = dialog.notice(message);
+        const shown = dialog.notice(message, { title: '사전 검수 완료', celebrate: true });
         requestAnimationFrame(() => revealResult(document.getElementById('dialog-message')));
         await shown;
         return;
       }
+      setCompletedCount(null);
       for (const item of picked) {
         ws.setMessage(`PDF를 생성하고 있습니다. (${done + 1}/${picked.length}) ${rows[item.i].name}`);
         const response = await sendJson('/api/render', 'POST', { revision, index: item.i, filename: item.file });
@@ -101,7 +104,9 @@ export function PrintingPage() {
         done++;
         if (done < picked.length) await sleep(400);
       }
-      ws.setMessage(`인쇄용 PDF ${done}개를 생성했습니다.`);
+      ws.markPrinted(done);
+      setCompletedCount(done);
+      ws.showSnackbar(`인쇄용 PDF ${done}개를 생성했습니다.`, { tone: 'success', celebrate: true });
     } catch (err) {
       const message = (done ? `PDF ${done}개를 생성한 뒤 중단했습니다: ` : '') + errorMessage(err);
       ws.setMessage(message);
@@ -128,8 +133,33 @@ export function PrintingPage() {
     content = (
       <div className="print-empty">
         <h2 tabIndex={-1} className="section-title"><IconPrinter size={20} stroke={1.75} aria-hidden="true" />라벨 인쇄</h2>
-        <p className="page-lede">상품을 가져오면 인쇄할 수 있습니다.</p>
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/products')}>상품 준비로 이동</button>
+        <div className="print-empty-flow" aria-label="작업 순서">
+          <span>1. 상품 준비 (엑셀, CSV, PDF 올리기)</span>
+          <IconArrowRight size={14} stroke={1.75} aria-hidden="true" />
+          <span>2. 템플릿 관리 (양식 만들기)</span>
+          <IconArrowRight size={14} stroke={1.75} aria-hidden="true" />
+          <strong>3. 라벨 인쇄 (현재)</strong>
+          <IconArrowRight size={14} stroke={1.75} aria-hidden="true" />
+          <span>상품별 A4 PDF 다운로드</span>
+        </div>
+        <p className="page-lede">
+          이 화면은 파일을 직접 올리는 곳이 아닙니다. 상품 준비에서 상품을 가져오면 템플릿 적용, 사전 검수,
+          A4 배치 인쇄용 PDF 다운로드(최대 1,000장)를 진행할 수 있습니다.
+        </p>
+        <div className="button-row">
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/products')}>
+            상품 준비로 이동<IconArrowRight size={16} stroke={1.75} aria-hidden="true" />
+          </button>
+          <a className="btn" href="/api/sample.xlsx" download="sample_products.xlsx">
+            <IconDownload size={16} stroke={1.75} aria-hidden="true" />샘플 엑셀 받기
+          </a>
+          <a className="btn" href="/api/sample.pdf" download="sample_master.pdf">
+            <IconDownload size={16} stroke={1.75} aria-hidden="true" />샘플 PDF 받기
+          </a>
+          <button type="button" className="btn btn-quiet" onClick={() => navigate('/guide')}>
+            <IconBook size={16} stroke={1.75} aria-hidden="true" />이용 가이드
+          </button>
+        </div>
       </div>
     );
   } else {
@@ -139,7 +169,7 @@ export function PrintingPage() {
           <h2 tabIndex={-1} className="section-title"><IconPrinter size={20} stroke={1.75} aria-hidden="true" />라벨 인쇄</h2>
           <PrintSummary plan={plan} />
           <div className="button-row print-actions" role="group" aria-label="인쇄 작업">
-            <button type="button" className="btn" id="preflight" disabled={plan.blocked} onClick={() => void runPrint(true)}>
+            <button type="button" className="btn btn-tonal" id="preflight" disabled={plan.blocked} onClick={() => void runPrint(true)}>
               <IconListCheck size={18} stroke={1.75} aria-hidden="true" />사전 검수
             </button>
             <button type="button" className="btn btn-primary" id="print" disabled={plan.blocked} onClick={() => void runPrint(false)}>
@@ -147,6 +177,18 @@ export function PrintingPage() {
             </button>
           </div>
         </div>
+        {completedCount !== null && (
+          <div className="print-complete-banner" role="status">
+            <AnimatedCheckmark size={44} tone="success" label="PDF 생성 완료" />
+            <div>
+              <strong>인쇄용 PDF {completedCount}개 생성이 완료되었어요</strong>
+              <p>브라우저 다운로드 폴더에서 파일을 확인해 주세요.</p>
+            </div>
+            <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label="완료 안내 닫기" onClick={() => setCompletedCount(null)}>
+              <IconX size={16} stroke={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <PrintStatus plan={plan} onJump={jump} />
         <GroupPanel applyTemplate={applyTemplate} />
         <PrintTargets plan={plan} located={located} batchResult={batchResult} applyTemplate={applyTemplate}

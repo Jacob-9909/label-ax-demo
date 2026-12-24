@@ -62,7 +62,7 @@ export function Overview({ data, account, onAccount }: Props) {
         </div>
         <Numbers label="기능별 수치 보기">
           <DataTable caption="기능별 사용량" columns={['기능', num('요청'), num('성공'), num('오류')]}
-            rows={data.features.map(row => [featureName(row.event), count(row.calls), count(row.succeeded), count(row.failed)])} />
+            rows={data.features.map(row => [featureName(row.event, row.target), count(row.calls), count(row.succeeded), count(row.failed)])} />
         </Numbers>
       </Panel>
       <Panel icon={IconHistory} title="최근 작업" lede="작업 유형별 요청 비중">
