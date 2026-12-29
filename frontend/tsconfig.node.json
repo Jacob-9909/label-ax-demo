@@ -26,7 +26,6 @@
   },
   "include": [
     "vite.config.ts",
-    "playwright.config.ts",
     "tests",
     "src/lib",
     "src/features/tickets/tickets.ts",

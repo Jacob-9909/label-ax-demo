@@ -73,7 +73,7 @@ docker compose logs -f app
 | `frontend/src/features/` | 화면별 코드: `products`(상품 준비), `studio`(템플릿 관리), `printing`(라벨 인쇄), `workspace`(세 단계가 함께 쓰는 상태), `tickets`, `guide`, `admin`, `account` |
 | `frontend/src/lib/` | API 클라이언트, 격자와 자유 배치 계산, 공용 타입 |
 | `frontend/src/styles/` | 디자인 토큰, 기본 스타일, 공용 컴포넌트 스타일 |
-| `frontend/tests/` | Vitest 단위 테스트(`unit/`), Playwright 화면 테스트(`e2e/`) |
+| `frontend/tests/` | Vitest 단위 테스트(`unit/`) |
 | `models/` | OCR 탐지 모델 다운로드와 라이선스 |
 | `examples/` | 서버 없이 열 수 있는 데모 |
 | `docs/` | 상세 사용법과 운영 참고 사항 |
@@ -96,10 +96,7 @@ cd frontend && npm ci && npm run dev         # Vite 개발 서버 :5173, /api는
 cd frontend
 npm run typecheck
 npm test                                     # Vitest 단위 테스트
-npm run test:e2e                             # Playwright, API는 테스트 안에서 가짜 응답으로 대체
 ```
-
-Playwright는 Chromium이 필요합니다(`npx playwright install chromium`). 시스템에 `libnss3` 등이 없으면 `npx playwright install-deps chromium`으로 설치합니다.
 
 ## 로그인과 계정 관리
 
