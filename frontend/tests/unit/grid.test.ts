@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { addGridAxis, createGrid, gridBoundarySegments, mergeGridCells, removeGridAxis, resizeGridAxis, resizeGridCellWidth, resizeGridOuter, scaleGridAxis, selectGridRange, splitGridCell } from '@/lib/grid';
+import { addGridAxis, createGrid, equalizeGridAxis, gridBoundarySegments, mergeGridCells, removeGridAxis, resizeGridAxis, resizeGridCellHeight, resizeGridCellWidth, resizeGridOuter, resizeGridTrack, scaleGridAxis, selectGridRange, splitGridCell } from '@/lib/grid';
 
 const grid=createGrid(90,52);
 const thirds=createGrid(90,52);
@@ -62,7 +62,7 @@ test('병합 셀 내부 경계와 내용 보존 검증 통과', () => {
   assert.deepEqual(gridBoundarySegments(span,'cols',1),[{start:1,end:2},{start:2,end:3}]);
   assert.deepEqual(gridBoundarySegments(span,'rows',0),[{start:0,end:3}]);
   const vertical=mergeGridCells({...grid,cells:grid.cells.map(c=>({...c,key:'empty' as const,label:'',text:''}))},[0,3]);
-  assert.deepEqual(gridBoundarySegments(vertical,'rows',0),[{start:1,end:3}]);
+  assert.deepEqual(gridBoundarySegments(vertical,'rows',0),[{start:1,end:2},{start:2,end:3}]);
   const hidden=mergeGridCells({...grid,cells:grid.cells.map(c=>({...c,key:'empty' as const,label:'',text:''}))},[0,1,3,4,6,7]);
   assert.deepEqual(gridBoundarySegments(hidden,'cols',0),[]);
   assert.equal(mergeGridCells({...grid,cells:grid.cells.map((c,i)=>i===1?{...c,key:'static' as const,text:'내용'}:{...c,key:'empty' as const,label:''})},[0,1]).cells[0].text,'내용');
@@ -80,4 +80,33 @@ test('셀 너비는 선택한 행의 경계만 옮기고 다시 정렬할 수 �
   const tall = mergeGridCells({ ...grid, cells: grid.cells.map(c => ({ ...c, key: 'empty' as const, label: '' })) }, [0, 3]);
   assert.deepEqual(gridBoundarySegments(tall, 'cols', 0), [{ start: 0, end: 2 }, { start: 2, end: 3 }]);
   assert.throws(() => resizeGridCellWidth(changed, 4, 60), /1mm/);
+});
+
+test('셀 높이는 선택한 열의 경계만 옮기고 전체 트랙 조절 및 균등 배분이 동작한다', () => {
+  const g = createGrid(90, 52);
+  const changed = resizeGridCellHeight(g, 4, 24);
+  assert.deepEqual(changed.rows, [17.4, 17.3, 6.7, 10.6]);
+  assert.deepEqual(changed.cells.filter(c => c.col === 0).map(c => [c.row, c.row_span]), [[0, 1], [1, 1], [2, 2]]);
+  assert.deepEqual(changed.cells.filter(c => c.col === 1).map(c => [c.row, c.row_span]), [[0, 1], [1, 2], [3, 1]]);
+  assert.deepEqual(changed.cells.filter(c => c.col === 2).map(c => [c.row, c.row_span]), [[0, 1], [1, 1], [2, 2]]);
+  assert.deepEqual(resizeGridCellHeight(changed, 4, 17.3), g);
+  assert.throws(() => resizeGridCellHeight(changed, 4, 34), /1mm/);
+
+  // Symmetric row segments per column; horizontal merge keeps its columns joined.
+  assert.deepEqual(gridBoundarySegments(g, 'rows', 0), [{ start: 0, end: 1 }, { start: 1, end: 2 }, { start: 2, end: 3 }]);
+  const wide = mergeGridCells({ ...g, cells: g.cells.map(c => ({ ...c, key: 'empty' as const, label: '' })) }, [0, 1]);
+  assert.deepEqual(gridBoundarySegments(wide, 'rows', 0), [{ start: 0, end: 2 }, { start: 2, end: 3 }]);
+
+  // Whole-track resize trades space with neighbour keeping total fixed.
+  const colResized = resizeGridTrack(g, 'cols', 0, 40);
+  assert.deepEqual(colResized.cols, [40, 20, 30]);
+  assert.deepEqual(resizeGridTrack(colResized, 'cols', 2, 25).cols, [40, 25, 25]);
+  assert.throws(() => resizeGridTrack(g, 'cols', 0, 60), /1mm/);
+  const rowResized = resizeGridTrack(g, 'rows', 0, 20);
+  assert.deepEqual(rowResized.rows, [20, 14.7, 17.3]);
+  assert.throws(() => resizeGridTrack(g, 'rows', 0, 34), /1mm/);
+
+  // Equalize preserves total size.
+  assert.deepEqual(equalizeGridAxis(colResized, 'cols').cols, [30, 30, 30]);
+  assert.deepEqual(equalizeGridAxis(rowResized, 'rows').rows, [17.4, 17.3, 17.3]);
 });

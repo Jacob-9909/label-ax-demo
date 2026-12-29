@@ -18,16 +18,16 @@ export function Inspector() {
     <div className="ins-actions">
       {grid && <button type="button" className="icon-btn" aria-label="셀 비우기" title="셀 비우기"
         disabled={!hasContent}
-        onClick={() => assignField('empty')}><IconEraser size={16} aria-hidden="true" /></button>}
+        onClick={() => assignField('empty')}><IconEraser size={16} stroke={1.75} aria-hidden="true" /></button>}
       <button type="button" className="icon-btn" id="copy-item" aria-label="복사" title="복사" aria-keyshortcuts="Control+c Meta+c"
-        disabled={grid ? gridSelection.length !== 1 : freeSelection === null} onClick={copyItem}><IconCopy size={16} aria-hidden="true" /></button>
+        disabled={grid ? gridSelection.length !== 1 : freeSelection === null} onClick={copyItem}><IconCopy size={16} stroke={1.75} aria-hidden="true" /></button>
       <button type="button" className="icon-btn" id="paste-item" aria-label="붙여넣기" title="붙여넣기" aria-keyshortcuts="Control+v Meta+v"
-        disabled={clipboard?.mode !== mode} onClick={pasteItem}><IconClipboard size={16} aria-hidden="true" /></button>
+        disabled={clipboard?.mode !== mode} onClick={pasteItem}><IconClipboard size={16} stroke={1.75} aria-hidden="true" /></button>
       {grid && <>
         <button type="button" className="icon-btn" aria-label="서식 복사" title="글자 크기와 정렬 복사"
-          disabled={!hasContent || (grid && gridSelection.length !== 1)} onClick={copyFormat}><IconTextSize size={16} aria-hidden="true" /></button>
+          disabled={!hasContent || (grid && gridSelection.length !== 1)} onClick={copyFormat}><IconTextSize size={16} stroke={1.75} aria-hidden="true" /></button>
         <button type="button" className="icon-btn" aria-label="서식 붙여넣기" title="글자 크기와 정렬 적용"
-          disabled={!format || !hasContent} onClick={pasteFormat}><IconPaint size={16} aria-hidden="true" /></button>
+          disabled={!format || !hasContent} onClick={pasteFormat}><IconPaint size={16} stroke={1.75} aria-hidden="true" /></button>
       </>}
     </div>
   );
@@ -58,7 +58,7 @@ export function Inspector() {
 
 function GridProperties({ actions }: { actions: ReactNode }) {
   const { s, edit, checkpoint } = useStudio();
-  const { setRowHeight, setCellKey, setCellWidth } = useTemplateActions();
+  const { setCellHeight, setCellKey, setCellWidth } = useTemplateActions();
   const { draft, gridSelection } = s;
   const { grid } = draft;
   const cell = grid.cells[gridSelection[0]];
@@ -77,6 +77,7 @@ function GridProperties({ actions }: { actions: ReactNode }) {
     }
   }, live);
   const cellWidth = grid.cols.slice(cell.col, cell.col + cell.col_span).reduce((total, size) => total + size, 0);
+  const cellHeight = grid.rows.slice(cell.row, cell.row + cell.row_span).reduce((total, size) => total + size, 0);
   return (
     <>
       <div className="inspector-title">
@@ -87,26 +88,9 @@ function GridProperties({ actions }: { actions: ReactNode }) {
         <NumField id={`cols${cell.col}`} label="열 너비" unit="mm" min={GRID_MIN_MM}
           value={multi ? '' : cellWidth.toFixed(1)} disabled={multi || cell.col_span === grid.cols.length}
           onCommit={value => setCellWidth(gridSelection[0], value)} />
-        {(() => {
-          const start = cell.row, span = cell.row_span, label = '행 높이';
-          const fields = grid.rows.slice(start, start + span).map((size, offset) => {
-            const index = start + offset;
-            return <NumField key={index} id={`rows${index}`} label={span > 1 ? `${index + 1}번 ${label}` : label} unit="mm"
-              min={GRID_MIN_MM}
-              value={multi ? '' : size.toFixed(1)} disabled={multi || grid.rows.length === 1}
-              onCommit={value => setRowHeight(index, value)} />;
-          });
-          if (span === 1 || multi) return fields[0];
-          const id = 'ribbon-rows-sizes';
-          return (
-            <div>
-              <button type="button" className="ribbon-dimension" popoverTarget={id}>{label} {span}개 ▾</button>
-              <div id={id} className="ribbon-menu-panel ribbon-dimensions" popover="auto" role="group" aria-label={label}>
-                {fields}
-              </div>
-            </div>
-          );
-        })()}
+        <NumField id={`rows${cell.row}`} label="행 높이" unit="mm" min={GRID_MIN_MM}
+          value={multi ? '' : cellHeight.toFixed(1)} disabled={multi || cell.row_span === grid.rows.length}
+          onCommit={value => setCellHeight(gridSelection[0], value)} />
         <div className="ins-field">
           <select aria-label="표시 항목" title="표시 항목" data-grid-field="key" value={multi ? '' : cell.key} disabled={multi}
             onChange={e => void setCellKey(e.target.value as CellKey)}>

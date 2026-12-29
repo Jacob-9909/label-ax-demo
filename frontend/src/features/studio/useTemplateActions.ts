@@ -2,7 +2,7 @@
 import { useCallback, useRef } from 'react';
 import { revealResult } from '@/lib/browser';
 import { api, errorMessage, getJson, sendJson } from '@/lib/api';
-import { resetCellFontSizes, resizeGridAxis, resizeGridCellWidth, scaleGridAxis, type Axis } from '@/lib/grid';
+import { equalizeGridAxis, resetCellFontSizes, resizeGridAxis, resizeGridCellHeight, resizeGridCellWidth, resizeGridTrack, scaleGridAxis, type Axis } from '@/lib/grid';
 import type { CellKey, Template } from '@/lib/types';
 import { usePersistentState } from '@/features/workspace/WorkspaceProvider';
 import { applyFieldKey, draftFromTemplate, draftLayout, emptyTemplate, resetHistory, sortTemplates, type Mode, type StudioState } from './model';
@@ -145,6 +145,39 @@ export function useTemplateActions() {
     }
   };
 
+  const setCellHeight = useCallback((index: number, value: string) => {
+    try {
+      const current = get().draft.grid;
+      const grid = resizeGridCellHeight(current, index, Number(value));
+      if (grid !== current) edit(d => { d.grid = grid; });
+      setMessage('');
+    } catch (err) {
+      setMessage(errorMessage(err));
+    }
+  }, [get, edit, setMessage]);
+
+  const setTrackSize = useCallback((axis: Axis, index: number, value: string) => {
+    try {
+      const current = get().draft.grid;
+      const grid = resizeGridTrack(current, axis, index, Number(value));
+      if (grid !== current) edit(d => { d.grid = grid; });
+      setMessage('');
+    } catch (err) {
+      setMessage(errorMessage(err));
+    }
+  }, [get, edit, setMessage]);
+
+  const equalizeAxis = useCallback((axis: Axis) => {
+    try {
+      const current = get().draft.grid;
+      const grid = equalizeGridAxis(current, axis);
+      edit(d => { d.grid = grid; });
+      setMessage('');
+    } catch (err) {
+      setMessage(errorMessage(err));
+    }
+  }, [get, edit, setMessage]);
+
   const setRowHeight = useCallback((index: number, value: string) => {
     try {
       const grid = resizeGridAxis(get().draft.grid, 'rows', index, Number(value));
@@ -178,5 +211,5 @@ export function useTemplateActions() {
     }, true);
   }, [edit, get]);
 
-  return { openTemplate, deleteTemplate, newTemplate, save, switchMode, setCellKey, setRowHeight, setCellWidth, setGridSize, setFontSize, load };
+  return { openTemplate, deleteTemplate, newTemplate, save, switchMode, setCellKey, setRowHeight, setCellWidth, setCellHeight, setTrackSize, equalizeAxis, setGridSize, setFontSize, load };
 }

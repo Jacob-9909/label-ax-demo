@@ -2,6 +2,7 @@ import { IconAdjustmentsHorizontal, IconEye, IconTable } from '@tabler/icons-rea
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { FreeCanvas } from './FreeCanvas';
 import { GridCanvas } from './GridCanvas';
+import { GridTrackRails, type TrackGuide } from './GridTrackRails';
 import { Palette } from './Palette';
 import { Inspector } from './Inspector';
 import { PreviewDock } from './PreviewDock';
@@ -23,8 +24,10 @@ export function CanvasArea() {
   const { s, update, artboardRef, tipVisible, dismissTip } = useStudio();
   const { draft, mode } = s;
   const w = num(draft.width, 90), h = num(draft.height, 52);
-  const zoom = useZoom(w, h);
   const grid = mode === 'grid';
+  const zoom = useZoom(w, h, grid ? 62 : 22, grid ? 48 : 22);
+  const [trackGuide, setTrackGuide] = useState<TrackGuide>(null);
+  useEffect(() => { if (!grid) setTrackGuide(null); }, [grid]);
   const ribbon = useRef<HTMLDivElement>(null);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [compactRibbon, setCompactRibbon] = useState(true);
@@ -59,7 +62,7 @@ export function CanvasArea() {
             <div key={id} className={collapsible ? 'ribbon-disclosure' : 'ribbon-inline'}>
               {collapsible && <button type="button" className="ribbon-menu-toggle" aria-controls={`ribbon-${id}-panel`}
                 aria-expanded={expanded} onClick={() => setActiveGroup(expanded ? null : id)}>
-                <Icon size={16} aria-hidden="true" />{label}
+                <Icon size={16} stroke={1.75} aria-hidden="true" />{label}
               </button>}
               <div id={`ribbon-${id}-panel`} hidden={collapsible && !expanded}
                 className={collapsible ? 'ribbon-expanded-row' : 'ribbon-inline'}>
@@ -73,17 +76,27 @@ export function CanvasArea() {
       <PreviewDock />
       <section className="studio-center" aria-label="라벨 캔버스">
         <div className="studio-pasteboard" id="studio-pasteboard" ref={zoom.pasteboardRef} onClick={onPasteboardClick}>
-          <div className={zoom.mmPx < 4.5 ? 'artboard dense' : 'artboard'} id="artboard" ref={artboardRef} style={boardStyle}>
+          <div className={['artboard', zoom.mmPx < 4.5 && 'dense', grid && 'artboard-grid'].filter(Boolean).join(' ')} id="artboard" ref={artboardRef} style={boardStyle}>
             <div className="ruler-corner" aria-hidden="true">mm</div>
             <div className="ruler ruler-x" aria-hidden="true"><RulerTicks length={w} /></div>
             <div className="ruler ruler-y" aria-hidden="true"><RulerTicks length={h} /></div>
-            <div className="label-stage">{grid ? <GridCanvas mmPx={zoom.mmPx} /> : <FreeCanvas />}</div>
+            {grid && <GridTrackRails onGuide={setTrackGuide} />}
+            <div className="label-stage">
+              {grid ? <GridCanvas mmPx={zoom.mmPx} /> : <FreeCanvas />}
+              {grid && trackGuide && (
+                <div
+                  className={`grid-track-guide ${trackGuide.axis}`}
+                  style={(trackGuide.axis === 'cols' ? { left: `${trackGuide.at}%` } : { top: `${trackGuide.at}%` }) as CSSProperties}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
           </div>
         </div>
         {tipVisible && (
           <div className="studio-tip">
             {grid
-              ? <span><kbd>Shift</kbd>를 누르고 셀을 클릭하면 범위를 선택하고, 경계를 끌면 5mm 간격으로 맞춥니다.</span>
+              ? <span>안쪽 경계선을 끌면 해당 셀만 따로, 위쪽과 왼쪽 바깥 막대를 끌면 열과 행 전체를 한 번에 조절합니다. <kbd>Shift</kbd>를 누르면 5mm 간격으로 맞춥니다.</span>
               : <span>블록을 끌 때 <kbd>Shift</kbd> 또는 <kbd>Alt</kbd>를 누르면 5mm 간격으로 맞춥니다.</span>}
             <button type="button" id="dismiss-tip" className="link-button" onClick={dismissTip}>닫기</button>
           </div>

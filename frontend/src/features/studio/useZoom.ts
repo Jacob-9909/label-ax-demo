@@ -5,7 +5,7 @@ import { zoomStep } from './model';
 
 export type Zoom = 'fit' | number;
 
-export function useZoom(width: number, height: number) {
+export function useZoom(width: number, height: number, chromeX = 22, chromeY = 22) {
   const pasteboardRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoomValue] = usePersistentState<Zoom>('studio:zoom', 'fit');
   const [mmPx, setMmPx] = usePersistentState('studio:mmPx', 4);
@@ -17,9 +17,9 @@ export function useZoom(width: number, height: number) {
     const pb = pasteboardRef.current;
     if (!pb || !pb.clientWidth) return mmRef.current;
     const padding = parseFloat(getComputedStyle(pb).paddingLeft) * 2;
-    const x = (pb.clientWidth - padding - 22) / width, y = (pb.clientHeight - padding - 22) / height;
+    const x = (pb.clientWidth - padding - chromeX) / width, y = (pb.clientHeight - padding - chromeY) / height;
     return Math.max(1.2, Math.min(24, x, y));
-  }, [width, height]);
+  }, [width, height, chromeX, chromeY]);
 
   useLayoutEffect(() => { setMmPx(zoom === 'fit' ? fitMm() : zoom); }, [zoom, fitMm, setMmPx]);
 

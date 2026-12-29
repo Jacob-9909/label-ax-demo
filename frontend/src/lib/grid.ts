@@ -152,6 +152,77 @@ export function resizeGridCellWidth(grid: LabelGrid, index: number, value: numbe
   };
 }
 
+/** Move the selected cell's horizontal edge, keeping the label and unrelated columns fixed. */
+export function resizeGridCellHeight(grid: LabelGrid, index: number, value: number): LabelGrid {
+  const target = grid.cells[index];
+  const edges = [0];
+  for (const height of grid.rows) edges.push(tenth(edges.at(-1)! + height));
+  const start = target.row, end = start + target.row_span;
+  const moveBottom = end < grid.rows.length;
+  const boundary = moveBottom ? end : start;
+  if (!boundary || !Number.isFinite(value) || value < GRID_MIN_MM) {
+    throw Error('셀 높이는 1mm 이상이어야 하며, 위아래에 조정할 셀이 있어야 합니다.');
+  }
+  const next = tenth(moveBottom ? edges[start] + value : edges[end] - value);
+  if (next === edges[boundary]) return grid;
+
+  // A horizontally merged cell ties together all columns touching the edge.
+  let left = target.col, right = target.col + target.col_span;
+  const touches = (cell: GridCell) => (cell.row === boundary || cell.row + cell.row_span === boundary)
+    && cell.col < right && cell.col + cell.col_span > left;
+  while (true) {
+    const connected = grid.cells.filter(touches);
+    const first = Math.min(left, ...connected.map(cell => cell.col));
+    const last = Math.max(right, ...connected.map(cell => cell.col + cell.col_span));
+    if (first === left && last === right) break;
+    left = first;
+    right = last;
+  }
+
+  const boxes = grid.cells.map(cell => {
+    const top = cell.row, bottom = top + cell.row_span;
+    return {
+      y0: top === boundary && touches(cell) ? next : edges[top],
+      y1: bottom === boundary && touches(cell) ? next : edges[bottom],
+    };
+  });
+  const coordinates = [...new Set(boxes.flatMap(({ y0, y1 }) => [y0, y1]))].sort((a, b) => a - b);
+  const rows = coordinates.slice(1).map((y, i) => tenth(y - coordinates[i]));
+  if (boxes.some(({ y0, y1 }) => tenth(y1 - y0) < GRID_MIN_MM) || rows.some(size => size < GRID_MIN_MM)) {
+    throw Error('변경한 경계선과 다른 경계선 사이가 1mm 이상이어야 합니다.');
+  }
+  if (rows.length > 8) throw Error('라벨에 서로 다른 행 구간을 최대 8개까지 만들 수 있습니다.');
+
+  return {
+    ...grid,
+    rows,
+    cells: grid.cells.map((cell, i) => {
+      const row = coordinates.indexOf(boxes[i].y0);
+      return { ...cell, row, row_span: coordinates.indexOf(boxes[i].y1) - row };
+    }),
+  };
+}
+
+/** Resize an entire row or column track by trading space with its neighbour, keeping label size fixed. */
+export function resizeGridTrack(grid: LabelGrid, axis: Axis, index: number, value: number): LabelGrid {
+  const sizes = [...grid[axis]];
+  const other = index < sizes.length - 1 ? index + 1 : index - 1;
+  if (other < 0 || !Number.isFinite(value) || value < GRID_MIN_MM) {
+    throw Error(`인접 칸과 함께 조정하며 각 칸은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
+  }
+  value = tenth(value);
+  const next = tenth(sizes[other] + sizes[index] - value);
+  if (next < GRID_MIN_MM) throw Error(`인접 칸은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
+  sizes[index] = value;
+  sizes[other] = next;
+  return { ...grid, [axis]: sizes };
+}
+
+/** Make all rows or columns equal while preserving the current total size. */
+export function equalizeGridAxis(grid: LabelGrid, axis: Axis): LabelGrid {
+  return { ...grid, [axis]: partition(tenth(sum(grid[axis])), grid[axis].length) };
+}
+
 export function maxColumnWidth(grid: LabelGrid, index: number) {
   return tenth(190 - sum(grid.cols) + grid.cols[index]);
 }
@@ -216,7 +287,7 @@ export function selectGridRange(grid: LabelGrid, start: number, end: number): nu
 }
 
 /** Stretches of an inner boundary that no merged cell crosses, in units of the other axis.
- * Column boundaries are split per row, since each row's cell widths move on their own (rows stay joined only through a vertically merged cell). */
+ * Both column and row boundaries split per cell across the other axis, staying joined only through a merged cell touching the edge. */
 export function gridBoundarySegments(grid: LabelGrid, axis: Axis, index: number): { start: number; end: number }[] {
   const vertical = axis === 'cols', count = vertical ? grid.rows.length : grid.cols.length;
   const limit = (vertical ? grid.cols : grid.rows).length;
@@ -227,11 +298,15 @@ export function gridBoundarySegments(grid: LabelGrid, axis: Axis, index: number)
     const other = vertical ? c.row : c.col, otherSpan = vertical ? c.row_span : c.col_span;
     if (start <= index && start + span > index + 1) for (let i = other; i < other + otherSpan; i++) blocked[i] = true;
   }
-  const joined = (row: number) => grid.cells.some(c => (c.col === index + 1 || c.col + c.col_span === index + 1) && c.row < row && row < c.row + c.row_span);
+  const joined = (pos: number) => grid.cells.some(c => {
+    const main = vertical ? c.col : c.row, mainSpan = vertical ? c.col_span : c.row_span;
+    const cross = vertical ? c.row : c.col, crossSpan = vertical ? c.row_span : c.col_span;
+    return (main === index + 1 || main + mainSpan === index + 1) && cross < pos && pos < cross + crossSpan;
+  });
   const segments: { start: number; end: number }[] = [];
   let begin: number | null = null;
   for (let i = 0; i <= count; i++) {
-    if (begin !== null && (i === count || blocked[i] || (vertical && !joined(i)))) {
+    if (begin !== null && (i === count || blocked[i] || !joined(i))) {
       segments.push({ start: begin, end: i });
       begin = null;
     }
