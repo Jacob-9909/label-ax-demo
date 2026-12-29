@@ -130,14 +130,14 @@ export function DialogProvider({ children }: { children: ReactNode }) {
             aria-label="닫기"
             onClick={() => ref.current?.close('cancel')}
           >
-            <IconX size={18} stroke={1.75} aria-hidden="true" />
+            <IconX size={16} stroke={1.75} aria-hidden="true" />
           </button>
           <div className="dialog-heading">
             {request?.celebrate ? (
               <AnimatedCheckmark size={28} tone="success" label="완료" />
             ) : (
               <span className={isAlert ? 'dialog-heading-icon is-danger' : 'dialog-heading-icon'} aria-hidden="true">
-                <Icon size={18} stroke={1.9} />
+                <Icon size={20} stroke={1.75} />
               </span>
             )}
             <h2 id="dialog-title">{request?.title}</h2>

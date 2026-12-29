@@ -24,7 +24,7 @@ export function Stepper({ steps, ariaLabel = '진행 단계', compact = false }:
           const content = (
             <>
               <span className="stepper-circle" aria-hidden="true">
-                {step.status === 'done' ? <IconCheck size={15} stroke={2.4} /> : index + 1}
+                {step.status === 'done' ? <IconCheck size={14} stroke={2.2} /> : index + 1}
               </span>
               <span className="stepper-copy">
                 <span className="stepper-label">{step.label}</span>

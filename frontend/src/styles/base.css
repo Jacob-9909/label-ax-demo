@@ -57,17 +57,6 @@ a:hover { color: var(--color-accent-hover); }
 }
 :focus:not(:focus-visible) { outline: none; box-shadow: none; }
 
-:root[data-theme="dark"] .btn-danger {
-  background: #c82820;
-  border-color: #c82820;
-  color: #ffffff;
-}
-:root[data-theme="dark"] .btn-danger:hover:not(:disabled) {
-  background: #dc352d;
-  border-color: #dc352d;
-  color: #ffffff;
-}
-
 kbd {
   font-family: var(--font-sans);
   font-size: var(--text-2xs);

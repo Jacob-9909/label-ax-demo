@@ -79,7 +79,7 @@ export function SelectableCardGroup<T extends string>({
             </span>
             {option.description && <span className="selectable-card-desc">{option.description}</span>}
             <span className="selectable-card-check" aria-hidden="true">
-              {selected && <IconCheck size={14} stroke={2.8} />}
+              {selected && <IconCheck size={14} stroke={2.2} />}
             </span>
           </button>
         );

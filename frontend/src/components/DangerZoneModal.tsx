@@ -98,11 +98,11 @@ export function DangerZoneModal({
           disabled={busy}
           onClick={() => ref.current?.close()}
         >
-          <IconX size={18} stroke={1.75} aria-hidden="true" />
+          <IconX size={16} stroke={1.75} aria-hidden="true" />
         </button>
         <div className="dialog-heading">
           <span className="dialog-heading-icon is-danger" aria-hidden="true">
-            <IconAlertTriangle size={18} stroke={2} />
+            <IconAlertTriangle size={20} stroke={1.75} />
           </span>
           <h2 id={`${id}-title`}>{title}</h2>
         </div>

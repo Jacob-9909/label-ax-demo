@@ -61,7 +61,7 @@ export function BackToTop({ threshold = 400 }: { threshold?: number }) {
           strokeDashoffset={offset}
         />
       </svg>
-      <IconArrowUp size={18} stroke={2} aria-hidden="true" />
+      <IconArrowUp size={20} stroke={1.75} aria-hidden="true" />
     </button>
   );
 }
