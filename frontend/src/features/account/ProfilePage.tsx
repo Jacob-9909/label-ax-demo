@@ -2,6 +2,7 @@ import {
   IconAlertCircle,
   IconAlertTriangle,
   IconDeviceDesktop,
+  IconLock,
   IconLogout,
   IconMoon,
   IconPalette,
@@ -148,15 +149,15 @@ export function ProfilePage({ user }: { user: SessionUser }) {
       )}
       <div className="page-head account-head">
         <h1 className="page-title account-identity">
-          <IconUserCircle size={26} stroke={1.75} aria-hidden="true" />
+          <IconUserCircle size={24} stroke={1.75} aria-hidden="true" />
           <span>{user.username}<span className="account-role-name"> / {roleName(user)}</span></span>
         </h1>
-        <ActionButton className="btn btn-outlined" action={logout}><IconLogout size={18} stroke={1.75} aria-hidden="true" />로그아웃</ActionButton>
+        <ActionButton className="btn btn-outlined" action={logout}><IconLogout size={16} stroke={1.75} aria-hidden="true" />로그아웃</ActionButton>
       </div>
       <Toast message={notice} tone="success" onClose={() => setNotice('')} />
       <section className="panel" aria-labelledby="password-section-title">
-        <div className="panel-head"><h2 id="password-section-title" className="section-title">비밀번호 변경</h2></div>
-        <form className="panel-body account-create" onSubmit={changePassword}>
+        <div className="panel-head"><h2 id="password-section-title" className="section-title"><IconLock size={20} stroke={1.75} aria-hidden="true" />비밀번호 변경</h2></div>
+        <form className="panel-body account-create account-password" onSubmit={changePassword}>
           <label className="field">현재 비밀번호
             <input type="password" name="current_password" autoComplete="current-password" required minLength={10} maxLength={128} />
           </label>
@@ -183,19 +184,19 @@ export function ProfilePage({ user }: { user: SessionUser }) {
                 value: 'light',
                 title: '라이트 모드',
                 description: '밝은 표면과 또렷한 대비의 기본 화면',
-                icon: <IconSun size={18} stroke={1.75} aria-hidden="true" />,
+                icon: <IconSun size={16} stroke={1.75} aria-hidden="true" />,
               },
               {
                 value: 'dark',
                 title: '다크 모드',
                 description: '어두운 환경에 맞춘 깊은 차콜 계층 테마',
-                icon: <IconMoon size={18} stroke={1.75} aria-hidden="true" />,
+                icon: <IconMoon size={16} stroke={1.75} aria-hidden="true" />,
               },
               {
                 value: 'system',
                 title: '시스템 설정 따름',
                 description: '운영체제 테마 변경에 맞춰 자동 전환',
-                icon: <IconDeviceDesktop size={18} stroke={1.75} aria-hidden="true" />,
+                icon: <IconDeviceDesktop size={16} stroke={1.75} aria-hidden="true" />,
               },
             ]}
           />

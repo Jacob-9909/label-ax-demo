@@ -45,8 +45,8 @@ export function GuidePage() {
         {STEPS.map(({ title, to, icon: StepIcon, topics }, index) => (
           <section key={to} className="guide-section" aria-labelledby={`guide-${index}`}>
             <h2 id={`guide-${index}`} className="guide-section-title">
-              <StepIcon size={22} stroke={1.75} aria-hidden="true" />{title}
-              {index < STEPS.length - 1 && <IconArrowRight className="guide-next" size={22} aria-hidden="true" />}
+              <StepIcon size={20} stroke={1.75} aria-hidden="true" />{title}
+              {index < STEPS.length - 1 && <IconArrowRight className="guide-next" size={20} stroke={1.75} aria-hidden="true" />}
             </h2>
             {topics.map(([heading, text]) => (
               <div key={heading}>

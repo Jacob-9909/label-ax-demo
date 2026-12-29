@@ -1,3 +1,4 @@
+import { IconArchive, IconDownload, IconFileTypePdf } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage, getJson } from '@/lib/api';
@@ -46,7 +47,7 @@ export function ArchivePage() {
 
   return (
     <section className="print-archive">
-      <div className="page-head"><h2 className="page-title" tabIndex={-1}>작업 저장소</h2></div>
+      <div className="page-head"><h2 className="page-title section-title" tabIndex={-1}><IconArchive size={20} stroke={1.75} aria-hidden="true" />작업 저장소</h2></div>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       {items.length > 0 && <ul className="archive-grid">
         {items.map(item => (
@@ -54,19 +55,27 @@ export function ArchivePage() {
             <div className="archive-cover">
               {item.has_image
                 ? <img src={`/api/print-archive/${item.id}/image`} alt={item.product_name ?? '대표 상품'} loading="lazy" />
-                : <span>{item.product_name || '라벨 PDF'}</span>}
+                : (
+                  <span className="archive-cover-placeholder">
+                    <IconFileTypePdf size={24} stroke={1.75} aria-hidden="true" />
+                    <span>{item.product_name || '라벨 PDF'}</span>
+                  </span>
+                )}
             </div>
             <div className="archive-body">
               <time dateTime={item.recorded_at}>{date.format(new Date(item.recorded_at))}</time>
               <strong>{item.name || 'labels.pdf'}</strong>
               <span>{[item.products && `상품 ${Number(item.products).toLocaleString('ko-KR')}건`, item.labels && `라벨 ${Number(item.labels).toLocaleString('ko-KR')}장`].filter(Boolean).join(' / ')}</span>
-              <a className="btn btn-sm" href={`/api/print-archive/${item.id}/pdf`}>PDF 다운로드</a>
+              <a className="btn btn-sm" href={`/api/print-archive/${item.id}/pdf`}>
+                <IconDownload size={14} stroke={1.75} aria-hidden="true" />PDF 다운로드
+              </a>
             </div>
           </li>
         ))}
       </ul>}
-      {pending && <p role="status">작업을 불러오는 중입니다.</p>}
+      {pending && <div className="loading-block" role="status"><span className="spinner" aria-hidden="true" />작업을 불러오는 중입니다.</div>}
       {!pending && !error && items.length === 0 && <div className="empty-state">
+        <IconArchive size={24} stroke={1.75} aria-hidden="true" />
         <p>생성한 라벨 PDF가 여기에 저장됩니다.</p>
         <Link className="btn btn-primary" to="/labels">라벨 인쇄로 이동</Link>
       </div>}

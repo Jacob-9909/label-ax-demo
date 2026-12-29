@@ -214,7 +214,7 @@ export function TicketsPage() {
         <div>
           <h1 className="page-title tickets-title">
             <CountBadge count={openCount} label={`미완료 요청 ${openCount}건`}>
-              <IconTicket size={22} stroke={1.75} aria-hidden="true" />
+              <IconTicket size={24} stroke={1.75} aria-hidden="true" />
             </CountBadge>
             개선 요청
             {tickets && (
@@ -229,7 +229,7 @@ export function TicketsPage() {
           <p className="page-lede">오류와 개선 사항을 등록하고 상태별로 진행 상황을 관리하세요. 삭제된 요청은 순번에서 제외됩니다.</p>
         </div>
         <button type="button" className="btn btn-primary" disabled={!started} onClick={() => setFormOpen(true)}>
-          <IconPlus size={18} stroke={1.75} aria-hidden="true" />요청 등록
+          <IconPlus size={16} stroke={1.75} aria-hidden="true" />요청 등록
         </button>
       </div>
 
@@ -266,7 +266,7 @@ export function TicketsPage() {
               {Object.entries(KINDS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
             </select>
             <button ref={refreshRef} type="button" className="btn btn-sm" disabled={pending} onClick={() => void refresh()}>
-              <IconRefresh size={15} stroke={1.75} aria-hidden="true" />새로고침
+              <IconRefresh size={16} stroke={1.75} aria-hidden="true" />새로고침
             </button>
           </div>
         </div>
@@ -283,7 +283,7 @@ export function TicketsPage() {
             ))}
             {!visible.length && (
               <div className="empty-state">
-                <IconTicket size={28} stroke={1.5} aria-hidden="true" />
+                <IconTicket size={24} stroke={1.75} aria-hidden="true" />
                 <p>{hasFilters ? '조건에 맞는 요청이 없습니다.' : '표시할 요청이 없습니다.'}</p>
                 {hasFilters && (
                   <button type="button" className="btn btn-sm"

@@ -105,14 +105,14 @@ export function TicketItem({
           )}
           {comments.length > 0 && (
             <span className="ticket-comment-count tabular" aria-label={`댓글 ${comments.length}개`}>
-              <IconMessageCircle size={13} stroke={1.75} aria-hidden="true" />
+              <IconMessageCircle size={14} stroke={1.75} aria-hidden="true" />
               {comments.length}
             </span>
           )}
         </strong>
         <span className="ticket-summary-meta tabular">{ticket.username} / {shortDate(ticket.created_at)}</span>
         <span className={STATUS_BADGE[ticket.status]}>{STATUSES[ticket.status]}</span>
-        <IconChevronDown className="ticket-chevron" size={17} stroke={1.75} aria-hidden="true" />
+        <IconChevronDown className="ticket-chevron" size={16} stroke={1.75} aria-hidden="true" />
       </summary>
       <div className="ticket-content">
         <p className="ticket-meta">{ticketMeta(ticket)}</p>
@@ -152,7 +152,7 @@ export function TicketItem({
             {canDeleteTicket && (
               <button type="button" className="btn btn-sm ticket-delete" disabled={pending}
                 aria-label={`#${displayNo} 개선 요청 삭제`} onClick={() => void remove(ticket)}>
-                <IconTrash size={15} stroke={1.75} aria-hidden="true" />삭제
+                <IconTrash size={16} stroke={1.75} aria-hidden="true" />삭제
               </button>
             )}
           </div>
@@ -175,7 +175,7 @@ export function TicketItem({
                         <button type="button" className="btn btn-quiet btn-sm ticket-comment-delete"
                           disabled={pending} aria-label={`${comment.username}의 댓글 삭제`}
                           onClick={() => void removeComment(ticket, comment)}>
-                          <IconTrash size={13} stroke={1.75} aria-hidden="true" />삭제
+                          <IconTrash size={14} stroke={1.75} aria-hidden="true" />삭제
                         </button>
                       )}
                     </div>

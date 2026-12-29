@@ -185,10 +185,10 @@ export function LabelCard({ row, index: i, onEdit, onOpenTemplate }: Props) {
         </div>
         <div className="button-row label-actions">
           <button type="button" className="btn btn-primary" data-save-text={i} disabled={!hasDraft} onClick={() => void saveText()}>
-            <IconDeviceFloppy size={18} stroke={1.75} aria-hidden="true" />텍스트 저장
+            <IconDeviceFloppy size={16} stroke={1.75} aria-hidden="true" />텍스트 저장
           </button>
           <button type="button" className="btn" data-pdf-preview={i} disabled={hasDraft} onClick={() => void togglePreview()}>
-            {previewing ? <IconEyeOff size={18} stroke={1.75} aria-hidden="true" /> : <IconEye size={18} stroke={1.75} aria-hidden="true" />}
+            {previewing ? <IconEyeOff size={16} stroke={1.75} aria-hidden="true" /> : <IconEye size={16} stroke={1.75} aria-hidden="true" />}
             {previewing ? 'PDF 미리보기 닫기' : 'PDF 미리보기'}
           </button>
           <span className="draft-status" data-draft-status={i} role="status">{hasDraft ? '저장하지 않은 변경 사항' : ''}</span>

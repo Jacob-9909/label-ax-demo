@@ -128,11 +128,11 @@ export function TicketDialog({ open, pending, onClose, create, onCreated }: Prop
     <dialog ref={ref} className="dialog ticket-dialog" aria-modal="true" aria-labelledby={`${id}-title`} onClose={handleClose} onKeyDown={trapFocus} onClick={onBackdropClick}>
       <form className="dialog-content" onSubmit={submit}>
         <button type="button" className="btn btn-quiet btn-icon dialog-close" aria-label="닫기" onClick={onClose}>
-          <IconX size={18} stroke={1.75} aria-hidden="true" />
+          <IconX size={16} stroke={1.75} aria-hidden="true" />
         </button>
         <div className="dialog-heading">
           <span className="dialog-heading-icon" aria-hidden="true">
-            <IconTicket size={18} stroke={1.75} />
+            <IconTicket size={20} stroke={1.75} />
           </span>
           <h2 id={`${id}-title`}>개선 요청 등록</h2>
         </div>

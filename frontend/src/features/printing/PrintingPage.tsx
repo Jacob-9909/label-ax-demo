@@ -164,10 +164,10 @@ export function PrintingPage() {
           <PrintSummary plan={plan} />
           <div className="button-row print-actions" role="group" aria-label="인쇄 작업">
             <button type="button" className="btn btn-tonal" id="preflight" disabled={plan.blocked} onClick={() => void runPrint(true)}>
-              <IconListCheck size={18} stroke={1.75} aria-hidden="true" />사전 검수
+              <IconListCheck size={16} stroke={1.75} aria-hidden="true" />사전 검수
             </button>
             <button type="button" className="btn btn-primary" id="print" disabled={plan.blocked} onClick={() => void runPrint(false)}>
-              <IconFileDownload size={18} stroke={1.75} aria-hidden="true" />PDF 생성 및 다운로드
+              <IconFileDownload size={16} stroke={1.75} aria-hidden="true" />PDF 생성 및 다운로드
             </button>
           </div>
         </div>
@@ -177,10 +177,10 @@ export function PrintingPage() {
           onEdit={i => void editing.toggle(i)} onOpenTemplate={id => void openTemplate(id)} onOpenStudio={() => navigate('/templates')} />
         <div className="button-row print-footer">
           <button type="button" className="btn" onClick={() => navigate('/templates')}>
-            <IconTemplate size={18} stroke={1.75} aria-hidden="true" />템플릿 관리
+            <IconTemplate size={16} stroke={1.75} aria-hidden="true" />템플릿 관리
           </button>
           <button type="button" className="btn" id="export" onClick={() => download('extracted_labels.json', JSON.stringify(rows, null, 2), 'application/json')}>
-            <IconFileExport size={18} stroke={1.75} aria-hidden="true" />JSON 내보내기
+            <IconFileExport size={16} stroke={1.75} aria-hidden="true" />JSON 내보내기
           </button>
         </div>
       </>

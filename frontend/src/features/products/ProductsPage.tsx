@@ -172,7 +172,7 @@ export function ProductsPage() {
                 </>
               )}
               <button type="button" className="btn btn-sm products-clear" disabled={table.loading} onClick={() => void clearProducts()}>
-                <IconTrash size={15} stroke={1.75} aria-hidden="true" />목록 비우기
+                <IconTrash size={16} stroke={1.75} aria-hidden="true" />목록 비우기
               </button>
               <button type="button" className="btn btn-sm" id="toggle-import" aria-expanded={upload} disabled={table.loading} onClick={toggleImport}>
                 <IconFileImport size={16} stroke={1.75} aria-hidden="true" />{upload ? '가져오기 닫기' : '파일 가져오기'}

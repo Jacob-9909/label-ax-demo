@@ -133,7 +133,7 @@ export function ForecastPanel({ index, onClose }: { index: number; onClose: () =
             <p>{describe(item)}</p>
             {item?.quantity != null && (
               <p className="forecast-caution">
-                <IconAlertTriangle size={17} stroke={1.75} aria-hidden="true" />
+                <IconAlertTriangle size={16} stroke={1.75} aria-hidden="true" />
                 <span>예측값은 실제 수요와 다를 수 있습니다. 발주 전에 재고와 행사 일정을 확인하세요.</span>
               </p>
             )}

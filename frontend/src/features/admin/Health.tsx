@@ -172,7 +172,7 @@ export function Health({ data }: { data: AdminUsage }) {
       <section className="panel admin-panel full-panel health-overview">
         <div className="health-top-row">
           <div className="health-verdict-group">
-            <h3 className="admin-panel-title"><IconHeartbeat size={17} stroke={1.75} aria-hidden="true" />운영 상태</h3>
+            <h3 className="admin-panel-title"><IconHeartbeat size={16} stroke={1.75} aria-hidden="true" />운영 상태</h3>
             <LivePulseBadge
               variant={verdict.level === 'danger' ? 'live' : 'connected'}
               label={verdict.level === 'danger' ? 'LIVE 장애 감지' : '실시간 연결됨'}

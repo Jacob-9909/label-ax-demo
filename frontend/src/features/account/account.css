@@ -3,19 +3,19 @@
 #root:has(.welcome) {
   --page-max: 1136px;
   min-height: 100svh;
-  background: radial-gradient(ellipse at 80% 28%, #15455a, transparent 54%), #0c1b2e;
-  color: #f7fbff;
+  background: radial-gradient(ellipse at 80% 28%, #0b4c5b, transparent 54%), #08232b;
+  color: #f4f9fb;
 }
 .app-header:has(+ .app-main .welcome) {
-  --color-brand-ink: white;
-  --color-brand-hover: #ffffff1f;
+  --color-brand-ink: #ffffff;
+  --color-brand-hover: rgb(255 255 255 / 0.12);
   position: static;
   padding-block: 0;
   height: 76px;
   background: transparent;
 }
-.app-header:has(+ .app-main .welcome) .brand { color: white; font-size: 20px; }
-.app-header:has(+ .app-main .welcome) .brand-mark { color: #092235; background: #64e5dc; }
+.app-header:has(+ .app-main .welcome) .brand { color: #ffffff; font-size: 20px; }
+.app-header:has(+ .app-main .welcome) .brand-mark { color: #ffffff; background: #00a1b9; }
 .welcome {
   display: grid;
   grid-template-columns: 1fr minmax(340px, 39%);
@@ -23,10 +23,10 @@
   gap: clamp(48px, 8vh, 100px) 6%;
   padding-top: clamp(16px, 6vh, 80px);
 }
-.welcome-intro h1 { font-size: clamp(42px, 5.4vw, 72px); letter-spacing: -.055em; line-height: 1.19; }
-.welcome-intro h1 span { color: #69e5da; }
-.welcome-intro p { margin-top: 26px; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.8; color: #c7d7e6; }
-.welcome-guide { grid-column: 1 / -1; border-top: 1px solid #ffffff38; }
+.welcome-intro h1 { font-size: clamp(40px, 5.2vw, 68px); letter-spacing: -0.04em; line-height: 1.22; }
+.welcome-intro h1 span { color: #29cbe0; }
+.welcome-intro p { margin-top: 24px; font-size: clamp(15px, 1.25vw, 18px); line-height: var(--leading-relaxed); color: #c3d6de; }
+.welcome-guide { grid-column: 1 / -1; border-top: 1px solid rgb(255 255 255 / 0.18); }
 .welcome-guide ol {
   list-style: none;
   display: grid;
@@ -35,14 +35,14 @@
   margin: 0;
   padding: 32px 0 0;
 }
-.welcome-guide h2 { font-size: 19px; }
+.welcome-guide h2 { font-size: var(--text-xl); line-height: var(--leading-tight); }
 .welcome-guide h2::before {
   content: counter(list-item, decimal-leading-zero);
   margin-right: 12px;
-  font: 600 16px monospace;
-  color: #69e5da;
+  font: 600 15px var(--font-mono);
+  color: #29cbe0;
 }
-.welcome-guide p { font-size: 15px; line-height: 1.7; color: #c7d7e6; margin-top: 12px; }
+.welcome-guide p { font-size: 15px; line-height: var(--leading-relaxed); color: #c3d6de; margin-top: 10px; }
 .welcome .login-heading::after {
   content: "";
   margin-left: auto;
@@ -50,13 +50,13 @@
   height: 29px;
   background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 7px, currentColor 7px 11px, transparent 11px 14px, currentColor 14px 15px, transparent 15px 17px);
 }
-@media (max-width: 760px) {
-  .app-header:has(+ .app-main .welcome) { height: auto; min-height: 58px; align-items: center; }
-  .welcome { max-width: 480px; margin: auto; grid-template-columns: 1fr; gap: 30px; padding-top: 0; }
-  .welcome-intro h1 { font-size: clamp(32px, 10vw, 44px); }
+@media (max-width: 860px) {
+  .app-header:has(+ .app-main .welcome) { height: auto; min-height: 60px; align-items: center; }
+  .welcome { max-width: 520px; margin: auto; grid-template-columns: 1fr; gap: 32px; padding-top: var(--space-3); }
+  .welcome-intro h1 { font-size: clamp(32px, 9vw, 46px); }
   .welcome-intro p { font-size: 15px; margin-top: 14px; }
-  .welcome-guide ol { grid-template-columns: 1fr; gap: 22px; padding-top: 25px; }
-  .welcome-guide p { margin-top: 5px; }
+  .welcome-guide ol { grid-template-columns: 1fr; gap: 22px; padding-top: 24px; }
+  .welcome-guide p { margin-top: 6px; }
 }
 
 /* ---------- Sign in ---------- */
@@ -103,6 +103,9 @@
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
+.account-root .account-password {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
 
 .account-root .account-list { margin: 0; padding: 0; list-style: none; }
 .account-root .account-list li {
@@ -130,10 +133,15 @@
 .account-root .account-empty { color: var(--color-ink-muted); font-size: var(--text-sm); }
 .account-root .loading-block { padding: var(--space-5); }
 
+@media (max-width: 1080px) {
+  .account-root .account-create,
+  .account-root .account-password { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) {
   .account-root .login-card { padding: var(--space-5); }
   .account-root .panel-head, .account-root .panel-body { padding-left: var(--space-4); padding-right: var(--space-4); }
-  .account-root .account-create { grid-template-columns: 1fr; }
+  .account-root .account-create,
+  .account-root .account-password { grid-template-columns: 1fr; }
   .account-root .account-list li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
   .account-root .account-list li > :is(b, .trash-name) { grid-column: 1 / -1; }
   .account-root .activity-list li { grid-template-columns: 1fr; }

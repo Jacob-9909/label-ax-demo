@@ -54,13 +54,13 @@ export function ImportSources({ onPdf, onTable, onSample, showGuide = false }: I
       </div>
       <div className="file-buttons">
         <label className={disabled ? 'btn upload-label is-disabled' : 'btn upload-label'} htmlFor="table-file">
-          <IconTable size={18} stroke={1.75} aria-hidden="true" />엑셀 / CSV 선택
+          <IconTable size={16} stroke={1.75} aria-hidden="true" />엑셀 / CSV 선택
         </label>
         <input id="table-file" className="sr-only" type="file" disabled={disabled}
           accept=".xlsx,.xlsm,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onTable(file); }} />
         <label className={disabled ? 'btn upload-label is-disabled' : 'btn upload-label'} htmlFor="pdf-file">
-          <IconFileTypePdf size={18} stroke={1.75} aria-hidden="true" />PDF 선택
+          <IconFileTypePdf size={16} stroke={1.75} aria-hidden="true" />PDF 선택
         </label>
         <input id="pdf-file" className="sr-only" type="file" accept="application/pdf,.pdf" multiple disabled={disabled}
           onChange={e => { const list = Array.from(e.target.files ?? []); e.target.value = ''; if (list.length) onPdf(list); }} />
