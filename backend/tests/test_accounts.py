@@ -321,6 +321,24 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(db.sql("SELECT count(*) FROM label_events WHERE recorded_at < now()-interval '90 days';"), '0')
         self.assertTrue(all(e['duration_ms'] is not None for e in events if e['event']=='login'))
 
+        applicant, other = browser(), browser()
+        signup = dict(username='applicant', password=secrets.token_urlsafe(16))
+        self.assertEqual(applicant.post('/api/register', json=signup).status_code, 204)
+        self.assertEqual(applicant.post('/api/login', json=signup).status_code, 403)
+        pending = next(u for u in admin.get('/api/users').json() if u['username'] == 'applicant')
+        self.assertTrue(pending['pending_approval'])
+        self.assertEqual(admin.patch(f"/api/users/{pending['id']}", json={'active': True}).status_code, 200)
+        for client in (applicant, other):
+            self.assertEqual(client.post('/api/login', json=signup).status_code, 200)
+        new_password = secrets.token_urlsafe(16)
+        self.assertEqual(applicant.post('/api/account/password', json={
+            'current_password': signup['password'], 'new_password': new_password,
+        }).status_code, 204)
+        self.assertEqual(applicant.get('/api/workspace').status_code, 200)
+        self.assertEqual(other.get('/api/workspace').status_code, 401)
+        self.assertEqual(other.post('/api/login', json=signup).status_code, 401)
+        self.assertEqual(other.post('/api/login', json={**signup, 'password': new_password}).status_code, 200)
+
     def test_bootstrap_admin_and_remote_setup(self):
         schema = 'test_bootstrap_' + secrets.token_hex(8)
         db.sql(f'CREATE SCHEMA {schema};')

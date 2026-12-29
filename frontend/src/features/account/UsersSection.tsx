@@ -54,11 +54,12 @@ export function UsersSection({ accounts, currentUserId, run, setNotice, onChange
       },
     )) return;
     await sendJson(`/api/users/${account.id}`, 'PATCH', { active: !account.active });
+    if (account.pending_approval) setNotice(`${account.username} 계정의 가입을 승인했습니다.`);
     await onChanged();
   });
 
   return (
-    <section className="panel" aria-labelledby={`${id}-title`}>
+    <section id="account-management" className="panel" aria-labelledby={`${id}-title`}>
       <div className="panel-head">
         <h2 id={`${id}-title`} className="section-title"><IconUserCog size={20} stroke={1.75} aria-hidden="true" />계정 관리</h2>
       </div>
@@ -92,14 +93,14 @@ export function UsersSection({ accounts, currentUserId, run, setNotice, onChange
                   <b>{account.username}</b>
                   <span className="account-role">
                     {roleName(account)}
-                    {!account.active && <span className="badge badge-warning">비활성</span>}
+                    {!account.active && <span className="badge badge-warning">{account.pending_approval ? '승인 대기' : '비활성'}</span>}
                   </span>
                   {account.id === currentUserId
                     ? <span className="text-subtle account-self">내 계정</span>
                     : (
-                      <ActionButton action={() => toggle(account)} aria-label={`${account.username} 계정 ${account.active ? '비활성화' : '활성화'}`}
+                      <ActionButton action={() => toggle(account)} aria-label={`${account.username} 계정 ${account.active ? '비활성화' : account.pending_approval ? '승인' : '활성화'}`}
                         className={account.active ? 'btn btn-sm account-disable' : 'btn btn-sm'}>
-                        {account.active ? '비활성화' : '활성화'}
+                        {account.active ? '비활성화' : account.pending_approval ? '승인' : '활성화'}
                       </ActionButton>
                     )}
                 </li>

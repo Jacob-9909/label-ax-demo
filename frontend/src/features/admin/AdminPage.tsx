@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { IconCalendarTime, IconRefresh, IconUsers } from '@tabler/icons-react';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError, getJson } from '@/lib/api';
@@ -117,6 +118,7 @@ function AdminDashboard() {
     <>
       <div className="admin-heading">
         <h2 tabIndex={-1} className="page-title">관리자 현황</h2>
+        <Link className="btn btn-sm" to="/account#account-management">계정 관리 및 가입 승인</Link>
         <div className="admin-controls" role="group" aria-label="조회 설정" aria-busy={loading}>
           <div className="admin-filter">
             <IconUsers size={16} stroke={1.75} aria-hidden="true" />

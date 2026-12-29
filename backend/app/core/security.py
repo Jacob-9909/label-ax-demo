@@ -19,7 +19,7 @@ from app.db.database import actor_id
 logger = logging.getLogger(__name__)
 COOKIE = 'label_session'
 PUBLIC = {'/', '/login', '/favicon.ico', '/DemoHangul.woff2', '/api/login', '/api/setup',
-          '/api/session', '/api/health'}
+          '/api/session', '/api/health', '/api/register'}
 PAGES = ('/products', '/labels', '/templates', '/archive', '/guide', '/account', '/tickets', '/admin')
 
 
@@ -148,14 +148,15 @@ def password_hash(password, salt):
     return salt + '$' + key.hex()
 
 
-def issue_session(request, response, user):
+def issue_session(request, response, user, *, expected_hash=None):
     token = secrets.token_urlsafe(32)
     digest = hashlib.sha256(token.encode()).hexdigest()
+    password_filter = f" AND password_hash='{expected_hash}'" if expected_hash else ''
     created = db.sql(f"""BEGIN;
         DELETE FROM label_sessions WHERE expires_at<=now() OR digest='{session_digest(request)}';
         INSERT INTO label_sessions(digest,user_id,expires_at)
           SELECT '{digest}',id,now()+interval '12 hours' FROM label_users
-          WHERE id={user['id']} AND disabled_at IS NULL FOR SHARE RETURNING user_id;
+          WHERE id={user['id']} AND disabled_at IS NULL{password_filter} FOR SHARE RETURNING user_id;
         COMMIT;""")
     if not created:
         raise HTTPException(401, '로그인할 수 없는 계정입니다.')

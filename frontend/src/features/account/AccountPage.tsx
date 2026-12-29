@@ -1,12 +1,15 @@
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { useState } from 'react';
 import { useSession } from '@/app/session';
+import { sendJson } from '@/lib/api';
 import { safeNext } from './accounts';
 import { LoginPanel } from './LoginPanel';
 import { ProfilePage } from './ProfilePage';
 import './account.css';
 
 export function AccountPage() {
-  const { info, error } = useSession();
+  const { info, error, refresh } = useSession();
+  const [logoutError, setLogoutError] = useState('');
   const { pathname } = useLocation();
   const [params] = useSearchParams();
 
@@ -26,6 +29,11 @@ export function AccountPage() {
           <div className="login-heading"><h2 className="page-title">{info.user.username}님</h2></div>
           <Link className="btn btn-primary login-submit" to="/products">작업실 열기</Link>
           <Link className="btn" to="/guide">이용 가이드 보기</Link>
+          <button type="button" className="btn" onClick={() => {
+            setLogoutError('');
+            void sendJson('/api/logout', 'POST').then(() => refresh()).catch(() => setLogoutError('로그아웃하지 못했습니다. 다시 시도해 주세요.'));
+          }}>로그아웃</button>
+          {logoutError && <p className="notice notice-error" role="alert">{logoutError}</p>}
         </section>
       ) : <LoginPanel setup={info.setup} />}
       <section className="welcome-guide" aria-label="라벨 만드는 방법">

@@ -14,8 +14,8 @@ router = APIRouter()
 
 @router.get('/api/users', dependencies=[admin_only])
 def users():
-    return json.loads(db.sql("""SELECT coalesce(json_agg(u ORDER BY id),'[]') FROM
-      (SELECT id,username,is_admin,disabled_at IS NULL AS active FROM label_users) u;"""))
+    return json.loads(db.sql("""SELECT coalesce(json_agg(u ORDER BY pending_approval DESC,id),'[]') FROM
+      (SELECT id,username,is_admin,pending_approval,disabled_at IS NULL AS active FROM label_users) u;"""))
 
 
 @router.post('/api/users', dependencies=[admin_only])
@@ -32,7 +32,7 @@ def change_status(user_id: int, data: Status, request: Request):
     result = db.sql(f"""BEGIN;
         LOCK TABLE label_users IN SHARE ROW EXCLUSIVE MODE;
         WITH changed AS (
-          UPDATE label_users SET disabled_at={change} WHERE id={user_id}
+          UPDATE label_users SET disabled_at={change}, pending_approval=false WHERE id={user_id}
             AND (disabled_at IS NOT NULL)={data.active}
             AND EXISTS(SELECT 1 FROM label_users WHERE id={actor_id.get()} AND disabled_at IS NULL AND is_admin)
           RETURNING id,username

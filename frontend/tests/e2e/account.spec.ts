@@ -124,7 +124,7 @@ test('admin creates and disables an account, restores a template and filters act
   const list = page.getByRole('list', { name: '계정 목록' });
   await expect(list.getByRole('listitem').first()).toContainText('내 계정');
   await list.getByRole('button', { name: 'worker 계정 비활성화' }).click();
-  await expect(page.getByRole('dialog')).toContainText('worker 계정을 비활성화하면 로그인 중인 세션도 종료됩니다. 계속할까요?');
+  await expect(page.getByRole('alertdialog')).toContainText('worker 계정을 비활성화하면 로그인 중인 세션도 종료됩니다. 계속할까요?');
   await page.getByRole('button', { name: '취소' }).click();
   expect(calls.some(call => call.method === 'PATCH')).toBe(false);
   await list.getByRole('button', { name: 'worker 계정 비활성화' }).click();
@@ -169,4 +169,39 @@ test('logout returns to the login page', async ({ page }) => {
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible();
+});
+
+test('registration waits for admin approval without signing in', async ({ page }) => {
+  const calls = await mockApi(page, { user: null, routes: { 'POST /api/register': { status: 204 } } });
+  await page.goto('/login');
+  await page.getByRole('button', { name: '회원가입' }).click();
+  await page.getByLabel('아이디').fill('newmember');
+  await page.getByLabel('비밀번호').fill('new-member-test');
+  await page.getByRole('button', { name: '가입 신청' }).click();
+  await expect(page.getByText('가입을 신청했습니다. 관리자 승인 후 로그인할 수 있습니다.')).toBeVisible();
+  expect(calls.filter(call => call.method === 'POST').map(call => call.path)).toEqual(['/api/register']);
+});
+
+test('password change checks confirmation before submitting and clears the form', async ({ page }) => {
+  const calls = await mockApi(page, {
+    user: { id: 2, username: 'member', is_admin: false },
+    routes: { 'GET /api/trash': [], 'GET /api/activity': [], 'POST /api/account/password': { status: 204 } },
+  });
+  await page.goto('/account');
+  const current = page.getByLabel('현재 비밀번호');
+  const confirm = page.getByLabel('새 비밀번호 확인');
+  const submit = page.getByRole('button', { name: '비밀번호 변경' });
+  await current.fill('current-test-password');
+  await page.getByLabel('새 비밀번호', { exact: true }).fill('changed-test-password');
+  await confirm.fill('mismatch-test-password');
+  await submit.click();
+  await expect(page.getByText('새 비밀번호와 확인 값이 일치하지 않습니다.')).toBeVisible();
+  expect(calls.some(call => call.path === '/api/account/password')).toBe(false);
+  await confirm.fill('changed-test-password');
+  await submit.click();
+  await expect(page.getByText('비밀번호를 변경했습니다.')).toBeVisible();
+  await expect(current).toHaveValue('');
+  expect(calls.find(call => call.path === '/api/account/password')?.body).toEqual({
+    current_password: 'current-test-password', new_password: 'changed-test-password',
+  });
 });

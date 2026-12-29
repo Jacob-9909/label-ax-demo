@@ -6,6 +6,7 @@ export interface Account {
   username: string;
   is_admin: boolean;
   active: boolean;
+  pending_approval?: boolean;
 }
 
 /** A row of GET /api/activity. */
@@ -30,7 +31,7 @@ export const ACTION_LABELS: Record<string, string> = {
   workspace: '상품 작업 저장', product_import: '상품 PDF 가져오기', table_import: '상품표 가져오기',
   design_import: '디자인 가져오기', draft: '초안 저장', print: 'PDF 생성',
   template_create: '템플릿 생성', template: '템플릿 수정', template_restore: '템플릿 복원',
-  template_delete: '템플릿 삭제', user_create: '계정 생성', user_disable: '계정 비활성화', user_enable: '계정 활성화',
+  template_delete: '템플릿 삭제', user_create: '계정 생성', user_register: '가입 신청', user_disable: '계정 비활성화', user_enable: '계정 활성화',
 };
 
 export const roleName = (user: { is_admin: boolean }) => (user.is_admin ? '관리자' : '일반 사용자');

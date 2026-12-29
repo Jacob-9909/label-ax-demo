@@ -40,6 +40,7 @@ def init_db():
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, username text NOT NULL UNIQUE,
         password_hash text NOT NULL, is_admin boolean NOT NULL, disabled_at timestamptz,
         created_at timestamptz NOT NULL DEFAULT now());
+      ALTER TABLE label_users ADD COLUMN IF NOT EXISTS pending_approval boolean NOT NULL DEFAULT false;
       ALTER TABLE label_workspace DROP CONSTRAINT IF EXISTS label_workspace_id_check;
       ALTER TABLE label_workspace ADD COLUMN IF NOT EXISTS user_id bigint REFERENCES label_users(id);
       ALTER TABLE label_templates ADD COLUMN IF NOT EXISTS user_id bigint REFERENCES label_users(id);

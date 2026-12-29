@@ -9,19 +9,23 @@ from app.db import database as db
 from app.db.database import actor_id
 
 
-def create_user(data, admin, first=False):
+def create_user(data, admin, first=False, *, pending=False):
     username = data.username.lower()
     hashed = password_hash(data.password, secrets.token_hex(16))
     condition = 'WHERE NOT EXISTS (SELECT 1 FROM label_users)' if first else ''
+    if pending:
+        condition = 'WHERE EXISTS (SELECT 1 FROM label_users WHERE is_admin AND disabled_at IS NULL)'
+    disabled_at = 'now()' if pending else 'NULL'
+    event = 'user_register' if pending else 'user_create'
     row = db.sql(f"""BEGIN;
         LOCK TABLE label_users IN SHARE ROW EXCLUSIVE MODE;
         WITH added AS (
-          INSERT INTO label_users(username,password_hash,is_admin)
-          SELECT '{username}','{hashed}',{admin} {condition}
+          INSERT INTO label_users(username,password_hash,is_admin,disabled_at,pending_approval)
+          SELECT '{username}','{hashed}',{admin},{disabled_at},{pending} {condition}
           ON CONFLICT DO NOTHING RETURNING id,username,is_admin
         ), logged AS (
           INSERT INTO label_history(kind,details,actor_id)
-          SELECT 'user_create',to_jsonb(added),coalesce({actor_id.get() or 'NULL'},id) FROM added
+          SELECT '{event}',to_jsonb(added),coalesce({actor_id.get() or 'NULL'},id) FROM added
         ) SELECT row_to_json(added) FROM added;
         COMMIT;""")
     if not row:

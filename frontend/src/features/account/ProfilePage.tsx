@@ -1,7 +1,6 @@
 import {
   IconAlertCircle,
   IconAlertTriangle,
-  IconCircleCheck,
   IconDeviceDesktop,
   IconLogout,
   IconMoon,
@@ -9,11 +8,12 @@ import {
   IconSun,
   IconUserCircle,
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { useSession } from '@/app/session';
 import { useTheme, type ThemePreference } from '@/app/theme';
 import { DangerZoneModal } from '@/components/DangerZoneModal';
+import { Toast } from '@/components/Toast';
 import { SelectableCardGroup } from '@/components/SelectableCard';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { DEFAULT_SETTINGS } from '@/features/workspace/products';
@@ -30,6 +30,8 @@ export function ProfilePage({ user }: { user: SessionUser }) {
   const { refresh } = useSession();
   const { preference, setPreference } = useTheme();
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const [changingPassword, setChangingPassword] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -68,6 +70,33 @@ export function ProfilePage({ user }: { user: SessionUser }) {
       setError(accountError(err));
     }
   }, []);
+
+  useEffect(() => {
+    if (hash === '#account-management') document.querySelector(hash)?.scrollIntoView();
+  }, [hash]);
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (changingPassword) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setChangingPassword(true);
+    try {
+      await run(async () => {
+        if (fields.get('new_password') !== fields.get('confirm_password')) {
+          throw new Error('새 비밀번호와 확인 값이 일치하지 않습니다.');
+        }
+        await sendJson('/api/account/password', 'POST', {
+          current_password: fields.get('current_password'),
+          new_password: fields.get('new_password'),
+        });
+        form.reset();
+        setNotice('비밀번호를 변경했습니다.');
+      });
+    } finally {
+      setChangingPassword(false);
+    }
+  }
 
   const logout = () => run(async () => {
     await sendJson('/api/logout', 'POST');
@@ -124,9 +153,22 @@ export function ProfilePage({ user }: { user: SessionUser }) {
         </h1>
         <ActionButton className="btn btn-outlined" action={logout}><IconLogout size={18} stroke={1.75} aria-hidden="true" />로그아웃</ActionButton>
       </div>
-      <div role="status" className="account-status">
-        {notice && <div className="notice notice-success"><IconCircleCheck size={16} stroke={1.75} aria-hidden="true" />{notice}</div>}
-      </div>
+      <Toast message={notice} tone="success" onClose={() => setNotice('')} />
+      <section className="panel" aria-labelledby="password-section-title">
+        <div className="panel-head"><h2 id="password-section-title" className="section-title">비밀번호 변경</h2></div>
+        <form className="panel-body account-create" onSubmit={changePassword}>
+          <label className="field">현재 비밀번호
+            <input type="password" name="current_password" autoComplete="current-password" required minLength={10} maxLength={128} />
+          </label>
+          <label className="field">새 비밀번호
+            <input type="password" name="new_password" autoComplete="new-password" required minLength={10} maxLength={128} />
+          </label>
+          <label className="field">새 비밀번호 확인
+            <input type="password" name="confirm_password" autoComplete="new-password" required minLength={10} maxLength={128} />
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={changingPassword}>비밀번호 변경</button>
+        </form>
+      </section>
       <section className="panel" aria-labelledby="theme-section-title">
         <div className="panel-head">
           <h2 id="theme-section-title" className="section-title"><IconPalette size={20} stroke={1.75} aria-hidden="true" />화면 테마</h2>
