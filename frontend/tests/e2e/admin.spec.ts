@@ -100,7 +100,8 @@ test('admin dashboard renders KPIs, charts, tooltips and the three views', async
 
   // Pointer and keyboard inspection share one tooltip and move the cursor in both account charts.
   const tip = page.locator('.usage-tooltip');
-  await accountsPlot.hover({ position: { x: 55, y: 70 } });
+  const width = (await accountsPlot.boundingBox())!.width;
+  await accountsPlot.hover({ position: { x: width * 0.1, y: 70 } });
   await expect(tip).toHaveText(/2026-01-01.*총 2건/);
   await expect(page.locator('.usage-plot g[visibility=visible]')).toHaveCount(2);
   await accountsPlot.press('End');

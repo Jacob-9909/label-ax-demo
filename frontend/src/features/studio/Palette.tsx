@@ -1,7 +1,6 @@
-import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconCheck, IconCircleCheck, IconEraser, IconGripVertical, IconListDetails } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconGripVertical, IconListDetails } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
-import type { CellKey, FieldKey } from '@/lib/types';
-import { TEMPLATE_FIELD_NAMES } from '@/features/workspace/products';
+import type { CellKey } from '@/lib/types';
 import { FIELD_ENTRIES, fieldName, freeConflicts, MAX_BLOCKS, slotSampleValue } from './model';
 import { useStudio } from './StudioContext';
 
@@ -10,34 +9,35 @@ export function Palette() {
   const { s, assignField, draggedField, setDropTarget } = useStudio();
   const grid = s.mode === 'grid';
   const used = new Set<CellKey>((grid ? s.draft.grid.cells : s.draft.elements).map(slot => slot.key));
-  const missing = (Object.keys(TEMPLATE_FIELD_NAMES) as FieldKey[]).filter(k => k !== 'static' && k !== 'kc' && k !== 'label_copy' && !used.has(k));
-  const entries: [CellKey, string][] = [...FIELD_ENTRIES, ...(grid ? [['empty', '셀 비우기'] as [CellKey, string]] : [])];
   const full = !grid && s.draft.elements.length >= MAX_BLOCKS;
 
   return (
-    <section className="studio-section">
-      <div className="studio-section-head"><h3><IconListDetails size={15} stroke={1.75} aria-hidden="true" />항목</h3></div>
-      <p className="studio-hint">{grid ? '셀을 선택하고 항목을 누르거나 셀로 끌어 놓으세요.' : '항목을 눌러 추가하거나 원하는 위치로 끌어 놓으세요.'}</p>
+    <section className="ribbon-group studio-palette" aria-labelledby="ribbon-fields">
       <div className="field-palette">
-        {entries.map(([key, name]) => {
-          const isUsed = used.has(key) && key !== 'empty';
+        {FIELD_ENTRIES.map(([key, name]) => {
+          const isUsed = used.has(key);
+          const required = key !== 'static' && key !== 'label_copy';
+          const missing = required && !isUsed;
           return (
-            <button key={key} type="button" className={`field-chip${isUsed ? ' used' : ''}${key === 'empty' ? ' empty' : ''}`} data-palette={key} draggable disabled={full}
-              title={grid ? (key === 'empty' ? '선택한 셀 비우기' : `선택한 셀을 ${name}(으)로 지정`) : `${name} 블록 추가`}
+            <button key={key} type="button" className={`field-chip${isUsed ? ' used' : missing ? ' missing' : ''}`} data-palette={key} draggable disabled={full}
+              title={missing && key === 'kc' ? 'KC 대상 상품에 필요한 항목' : grid ? `선택한 셀에 ${name} 배치` : `${name} 블록 추가`}
               onClick={() => assignField(key)}
               onDragStart={e => { draggedField.current = key; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', key); }}
               onDragEnd={() => { draggedField.current = null; setDropTarget(null); }}>
               <span>{name}</span>
-              {key === 'empty' ? <IconEraser size={14} stroke={1.75} aria-hidden="true" />
-                : isUsed && <><span className="sr-only">배치됨</span><IconCheck size={14} stroke={2.25} aria-hidden="true" /></>}
+              {isUsed && <span className="sr-only">배치됨</span>}
+              {missing && <span className="sr-only">{key === 'kc' ? '미배치, KC 대상 상품에 필요' : '미배치'}</span>}
             </button>
           );
         })}
       </div>
-      {missing.length
-        ? <p className="palette-note palette-missing"><IconAlertTriangle size={15} stroke={1.75} aria-hidden="true" /><span>라벨에 없는 항목: {missing.map(k => TEMPLATE_FIELD_NAMES[k]).join(', ')}</span></p>
-        : <p className="palette-note palette-complete"><IconCircleCheck size={15} stroke={1.75} aria-hidden="true" /><span>모든 상품 항목이 들어 있습니다.</span></p>}
-      {!used.has('kc') && <p className="studio-hint palette-kc">KC 대상 상품에 쓰려면 KC 번호 항목이 필요합니다.</p>}
+      <div className="palette-caption">
+        <h3 id="ribbon-fields">항목</h3>
+        {!grid && <button type="button" className="palette-status" popoverTarget="studio-block-order" title="블록 순서" aria-label="블록 순서">
+          <IconListDetails size={14} aria-hidden="true" />
+        </button>}
+      </div>
+      {!grid && <div className="ribbon-popover" id="studio-block-order" popover="auto"><Layers /></div>}
     </section>
   );
 }

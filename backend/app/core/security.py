@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 COOKIE = 'label_session'
 PUBLIC = {'/', '/login', '/favicon.ico', '/DemoHangul.woff2', '/api/login', '/api/setup',
           '/api/session', '/api/health'}
-PAGES = ('/products', '/labels', '/templates', '/guide', '/account', '/tickets', '/admin')
+PAGES = ('/products', '/labels', '/templates', '/archive', '/guide', '/account', '/tickets', '/admin')
 
 
 def is_public(path):

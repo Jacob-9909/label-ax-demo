@@ -68,6 +68,7 @@ function useStudioValue() {
 
   // ---- View state kept across steps ----
   const [fieldNames, setFieldNames] = usePersistentState('studio:fieldNames', false);
+  const [format, setFormat] = useState<Pick<GridCell, 'align' | 'font_size'> | null>(null);
   const [clipboard, setClipboard] = usePersistentState<Clipboard | null>('studio:clipboard', null);
   const [dismissedTips, setDismissedTips] = usePersistentState<Mode[]>('studio:tips', []);
   const tipSeen = (mode: Mode) => { try { return !!localStorage.getItem('studio-tip-' + mode); } catch { return false; } };
@@ -155,6 +156,26 @@ function useStudioValue() {
     focusLater(cellSelector(current.gridSelection[0]));
   }, [get, store, edit, addFreeElement, setMessage, focusLater]);
 
+  function copyFormat() {
+    const { mode, draft, gridSelection } = get();
+    const source = draft.grid.cells[gridSelection[0]];
+    if (mode !== 'grid' || gridSelection.length !== 1 || !source || source.key === 'empty') return;
+    setFormat({ align: source.align, font_size: source.font_size ?? null });
+    ws.showSnackbar('서식을 복사했습니다.', { tone: 'success' });
+  }
+
+  function pasteFormat() {
+    const { mode, gridSelection } = get();
+    if (!format || mode !== 'grid') return;
+    edit(draft => {
+      for (const index of gridSelection) {
+        const target = draft.grid.cells[index];
+        if (target && target.key !== 'empty') Object.assign(target, format);
+      }
+    });
+    ws.showSnackbar('서식을 적용했습니다.', { tone: 'success' });
+  }
+
   const moveBlock = useCallback((from: number, to: number) => {
     if (from === to) return;
     const current = get();
@@ -231,7 +252,7 @@ function useStudioValue() {
     rootRef, artboardRef, focusLater,
     fieldNames, setFieldNames, clipboard, setClipboard, tipVisible, dismissTip, draggedField, dropTarget, setDropTarget,
     preview, sample,
-    selectCell, selectElement, addFreeElement, removeFreeElement, assignField, copyItem, pasteItem, moveBlock, stack, undoArrange, gridOp, undo, redo,
+    selectCell, selectElement, addFreeElement, removeFreeElement, assignField, copyItem, pasteItem, format, copyFormat, pasteFormat, moveBlock, stack, undoArrange, gridOp, undo, redo,
   };
 }
 

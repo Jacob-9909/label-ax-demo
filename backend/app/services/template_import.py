@@ -244,12 +244,14 @@ def fit_tenths(sizes, total):
     return [p/10 for p in parts]
 
 
-def analyze(data, name, recognize):
+def analyze(data, name, recognize, page_number=1):
     steps = []
     doc, kind = open_design(data, name)
     try:
-        page = doc[0]
-        steps.append({'title': '파일 확인', 'status': 'ok', 'detail': f"{'AI(PDF 호환)' if kind == 'ai' else 'PDF'} {len(doc)}쪽" + (', 첫 페이지(아트보드)만 사용합니다.' if len(doc) > 1 else '')})
+        if not 1 <= page_number <= len(doc):
+            raise DesignError(f'페이지는 1부터 {len(doc)}까지 선택해 주세요.')
+        page = doc[page_number - 1]
+        steps.append({'title': '파일 확인', 'status': 'ok', 'detail': f"{'AI(PDF 호환)' if kind == 'ai' else 'PDF'} {len(doc)}쪽 중 {page_number}쪽을 분석합니다."})
         horizontal, vertical, rects = segments(page)
         lines = text_layer_lines(page, page.rect)
         area, how = find_label_area(page, rects, [l['box'] for l in lines] if len(''.join(l['text'] for l in lines)) >= 4 else [])
@@ -352,10 +354,10 @@ def analyze(data, name, recognize):
         stem = re.sub(r'\.(pdf|ai)$', '', name, flags=re.I)[:90]
         public = [{k: i[k] for k in ('id', 'text', 'x', 'y', 'w', 'h', 'size', 'confidence')} | {k: m[k] for k in ('field', 'label', 'value', 'reason')} | {'score': m['confidence']}
                   for i, m in zip(items, mapped)]
-        return {'file': {'name': name, 'kind': kind, 'pages': len(doc), 'text_source': source},
+        return {'file': {'name': name, 'kind': kind, 'pages': len(doc), 'page': page_number, 'text_source': source},
                 'label': {'width': round(width, 1), 'height': round(height, 1)},
                 'steps': steps, 'items': public, 'mode': 'grid' if grid else 'free',
-                'template': {'vendor': vendor[:100], 'name': stem or '가져온 템플릿', 'layout': layout}, 'slot_items': slot_items,
+                'template': {'vendor': vendor[:100], 'name': (stem or '가져온 템플릿') + (f' {page_number}쪽' if len(doc) > 1 else ''), 'layout': layout}, 'slot_items': slot_items,
                 'llm': {'simulated': True, 'request': request, 'response': response},
                 'source_image': source_image}
     finally:

@@ -4,7 +4,7 @@
  * double-click or Enter fits the size to the cell's text.
  */
 import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { GRID_MIN_MM, resizeGridAxis, resizeGridOuter, selectGridRange } from '@/lib/grid';
+import { cellColumnNumber, GRID_MIN_MM, maxColumnWidth, resizeGridAxis, resizeGridCellWidth, resizeGridOuter, selectGridRange } from '@/lib/grid';
 import type { GridCell, LabelGrid } from '@/lib/types';
 import { boundaryHandles, fieldName, gridCellText, gridIndexAtPoint, round1, type BoundaryHandle } from './model';
 import { useStudio } from './StudioContext';
@@ -16,6 +16,14 @@ type Gesture =
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const sameList = (a: number[], b: number[]) => a.length === b.length && a.every((n, i) => n === b[i]);
 const justify = (align: GridCell['align']) => (align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start');
+
+/** The cell left of inner column boundary `index` in `row`: its width and the most it can take from its right neighbour. */
+function columnEdge(grid: LabelGrid, index: number, row: number) {
+  const at = (col: number) => grid.cells.findIndex(c => c.row <= row && row < c.row + c.row_span && c.col <= col && col < c.col + c.col_span);
+  const width = (i: number) => sum(grid.cols.slice(grid.cells[i].col, grid.cells[i].col + grid.cells[i].col_span));
+  const left = at(index), right = at(index + 1);
+  return { left, width: width(left), max: width(left) + width(right) - GRID_MIN_MM };
+}
 
 export function GridCanvas({ mmPx }: { mmPx: number }) {
   const { s, get, update, checkpoint, sample, preview, dismissTip, focusLater, setMessage, draggedField, dropTarget, setDropTarget, assignField } = useStudio();
@@ -53,7 +61,8 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
   /* ---------- boundaries ---------- */
   const onBoundaryPointerDown = (e: PointerEvent<HTMLButtonElement>, handle: BoundaryHandle) => {
     gesture.current = { kind: 'boundary', handle, startX: e.clientX, startY: e.clientY, rect: previewRef.current!.getBoundingClientRect(), original: structuredClone(grid), moved: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // The boundary button can be replaced when a row gets a new edge.
+    previewRef.current!.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
 
@@ -71,14 +80,19 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
     const { handle: { axis, index, outer }, original, rect, startX, startY } = g;
     const total = sum(original[axis]);
     const delta = axis === 'cols' ? (e.clientX - startX) * total / rect.width : (e.clientY - startY) * total / rect.height;
+    const snap = (value: number) => e.shiftKey || e.altKey ? Math.round(value / 5) * 5 : Math.round(value * 10) / 10;
     try {
       let next: LabelGrid;
       if (outer) {
         const minimum = total - original[axis][original[axis].length - 1] + GRID_MIN_MM, maximum = axis === 'cols' ? 190 : 130;
-        next = resizeGridOuter(original, axis, Math.max(minimum, Math.min(maximum, Math.round((total + delta) * 10) / 10)));
+        next = resizeGridOuter(original, axis, Math.max(minimum, Math.min(maximum, snap(total + delta))));
+      } else if (axis === 'cols') {
+        // Only the rows this handle covers change; other rows keep their cell widths.
+        const edge = columnEdge(original, index, g.handle.start);
+        next = resizeGridCellWidth(original, edge.left, Math.max(GRID_MIN_MM, Math.min(edge.max, snap(edge.width + delta))));
       } else {
-        const pair = original[axis][index] + original[axis][index + 1];
-        next = resizeGridAxis(original, axis, index, Math.max(GRID_MIN_MM, Math.min(pair - GRID_MIN_MM, Math.round((original[axis][index] + delta) * 10) / 10)));
+        const maximum = original.rows[index] + original.rows[index + 1] - GRID_MIN_MM;
+        next = resizeGridAxis(original, axis, index, Math.max(GRID_MIN_MM, Math.min(maximum, snap(original.rows[index] + delta))));
       }
       g.moved = Math.abs(delta) > 0.01;
       applyGrid(next, g.moved);
@@ -125,20 +139,23 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
     const rect = probe.getBoundingClientRect();
     probe.remove();
     const sizes = current[axis];
-    const before = sum(sizes.slice(target.cell[start], index));
+    const edge = vertical && !outer ? columnEdge(current, index, target.cell.row) : null;
+    const before = edge ? 0 : sum(sizes.slice(target.cell[start], index));
     const needed = Math.ceil((vertical ? rect.width : rect.height) / mmPx * 10) / 10 - before;
     const total = sum(sizes);
-    const maximum = outer ? (vertical ? 190 : 130) - total + sizes[index] : sizes[index] + sizes[index + 1] - GRID_MIN_MM;
+    const maximum = edge ? edge.max : vertical ? maxColumnWidth(current, index) : outer ? 130 - total + sizes[index] : sizes[index] + sizes[index + 1] - GRID_MIN_MM;
     const size = round1(Math.max(GRID_MIN_MM, Math.min(maximum, needed)));
-    if (size === sizes[index]) return;
-    checkpoint();
+    if (size === (edge ? edge.width : sizes[index])) return;
     let next: LabelGrid;
-    try { next = outer ? resizeGridOuter(current, axis, total + size - sizes[index]) : resizeGridAxis(current, axis, index, size); } catch { return; }
+    try {
+      next = edge ? resizeGridCellWidth(current, edge.left, size) : outer ? resizeGridOuter(current, axis, total + size - sizes[index]) : resizeGridAxis(current, axis, index, size);
+    } catch { return; }
+    checkpoint();
     update(prev => ({
       ...prev, dirty: true, gridSelection: [target.i],
       draft: { ...prev.draft, grid: next, width: round1(sum(next.cols)), height: round1(sum(next.rows)) },
     }));
-    setMessage(needed > maximum ? '인접 칸과 라벨 크기 제한 안에서 최대한 맞췄습니다.' : '');
+    setMessage(needed > maximum ? '라벨 크기 제한 안에서 최대한 맞췄습니다.' : '');
     focusLater(`[data-grid-cell="${target.i}"]`);
   };
 
@@ -150,7 +167,11 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
     e.preventDefault();
     const step = e.key === forward ? 0.1 : -0.1, current = get().draft.grid;
     try {
-      applyGrid(outer ? resizeGridOuter(current, axis, sum(current[axis]) + step) : resizeGridAxis(current, axis, index, current[axis][index] + step), true);
+      if (outer) applyGrid(resizeGridOuter(current, axis, sum(current[axis]) + step), true);
+      else if (axis === 'cols') {
+        const edge = columnEdge(current, index, handle.start);
+        applyGrid(resizeGridCellWidth(current, edge.left, edge.width + step), true);
+      } else applyGrid(resizeGridAxis(current, axis, index, current.rows[index] + step), true);
     } catch { /* at the limit */ }
   };
 
@@ -170,7 +191,7 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
         } as CSSProperties;
         return (
           <button key={`${c.row}-${c.col}`} type="button" className={classes} data-grid-cell={i} aria-pressed={selected}
-            aria-label={`${c.row + 1}행 ${c.col + 1}열 ${fieldName(c.key)}`} style={cellStyle}
+            aria-label={`${c.row + 1}행 ${cellColumnNumber(grid, c)}열 ${fieldName(c.key)}`} style={cellStyle}
             onPointerDown={e => onCellPointerDown(e, i)} onClick={e => onCellClick(e, i)}
             onDragOver={e => { if (draggedField.current === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDropTarget(i); }}
             onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(t => (t === i ? null : t)); }}
@@ -194,7 +215,7 @@ export function GridCanvas({ mmPx }: { mmPx: number }) {
           <button key={`${h.axis}-${h.index}-${h.start}`} type="button" className={`grid-boundary grid-boundary-${h.axis}${h.outer ? ' grid-boundary-outer' : ''}`}
             data-grid-boundary={h.axis} data-boundary-index={h.index} data-segment-start={h.start} data-segment-end={h.end} data-grid-outer={h.outer || undefined}
             style={position} aria-label={`${h.axis === 'cols' ? '열' : '행'} ${h.index + 1} ${h.outer ? '바깥' : '내부'} 경계선 조절`}
-            title={`${h.outer ? '끌어서 라벨 크기 조절' : '끌어서 인접 칸 크기 조절'} / 더블클릭 또는 Enter로 내용에 맞춤`}
+            title={`${h.outer ? '끌어서 라벨 크기 조절' : h.axis === 'cols' ? '끌어서 이 행의 셀 너비 조절' : '끌어서 인접 행 높이 조절'} / 더블클릭 또는 Enter로 내용에 맞춤`}
             onPointerDown={e => onBoundaryPointerDown(e, h)} onKeyDown={e => onBoundaryKeyDown(e, h)}
             onDoubleClick={e => fitBoundary(h, { x: e.clientX, y: e.clientY })} />
         );

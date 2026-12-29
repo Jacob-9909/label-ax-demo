@@ -15,6 +15,7 @@ import { useSession } from '@/app/session';
 import { useTheme, type ThemePreference } from '@/app/theme';
 import { DangerZoneModal } from '@/components/DangerZoneModal';
 import { SelectableCardGroup } from '@/components/SelectableCard';
+import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { DEFAULT_SETTINGS } from '@/features/workspace/products';
 import { getJson, sendJson } from '@/lib/api';
 import type { SessionUser, WorkspaceData } from '@/lib/types';
@@ -86,17 +87,19 @@ export function ProfilePage({ user }: { user: SessionUser }) {
     loadActivity().catch((err: unknown) => setError(accountError(err)));
   };
 
+  const { replace } = useWorkspace();
   const resetWorkspace = async () => {
     setResetting(true);
     setDangerError('');
     try {
       const current = await getJson<WorkspaceData>('/api/workspace');
-      await sendJson('/api/workspace', 'PUT', {
+      const response = await sendJson('/api/workspace', 'PUT', {
         revision: current.revision,
         rows: [],
         settings: DEFAULT_SETTINGS,
         clear_source: true,
       });
+      replace({ rows: [], sources: [], revision: (await response.json()).revision });
       setDangerOpen(false);
       setNotice('작업 공간을 초기화했습니다.');
       await loadActivity();

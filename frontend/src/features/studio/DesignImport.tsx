@@ -1,6 +1,6 @@
 import { IconArrowBackUp, IconUpload } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage, getJson } from '@/lib/api';
+import { api, errorMessage, getJson } from '@/lib/api';
 import type { CellKey, Layout } from '@/lib/types';
 import { defaultElements, draftFromTemplate, FIELD_ENTRIES, FIELD_PREFIXES } from './model';
 import { useStudio } from './StudioContext';
@@ -21,7 +21,7 @@ interface DesignItem {
 }
 
 interface DesignResult {
-  file: { name: string; text_source: string };
+  file: { name: string; text_source: string; page: number; pages: number };
   label: { width: number; height: number };
   items: DesignItem[];
   slot_items: (number | null)[];
@@ -40,6 +40,8 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
   const [items, setItems] = useState<DesignItem[]>([]);
   const [error, setError] = useState('');
   const [fileName, setFileName] = useState('');
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [initialPage, setInitialPage] = useState(1);
   const [vendor, setVendor] = useState('');
   const [name, setName] = useState('');
   const [active, setActive] = useState<number | null>(null);
@@ -51,10 +53,8 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
 
   useEffect(() => { if (open) heading.current?.focus(); }, [open, result]);
 
-  async function analyze(files: FileList | null) {
-    if (!files?.length || ws.latest().busy) return;
-    const file = files[0];
-    if (files.length > 1) return setError('템플릿으로 만들 파일을 하나만 올려 주세요.');
+  async function analyze(file: File, page = 1) {
+    if (ws.latest().busy) return;
     if (!/\.(pdf|ai)$/i.test(file.name)) return setError('PDF 또는 AI 파일만 템플릿으로 만들 수 있습니다.');
     if (file.size > 20 * 1024 * 1024) return setError('디자인 파일은 20MB 이하여야 합니다.');
     setError('');
@@ -64,7 +64,8 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
     const data = new FormData();
     data.append('file', file);
     try {
-      const analyzed = await getJson<DesignResult>('/api/template-import', { method: 'POST', body: data });
+      const analyzed = await getJson<DesignResult>(`/api/template-import?page=${page}`, { method: 'POST', body: data });
+      setSourceFile(file);
       setResult(analyzed);
       setItems(analyzed.items);
       setVendor(analyzed.template.vendor);
@@ -76,6 +77,33 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
       setLoading(false);
       ws.setBusy(false);
     }
+  }
+
+  function pick(files: FileList | null) {
+    if (!files?.length) return;
+    if (files.length > 1) return setError('템플릿으로 만들 파일을 하나만 올려 주세요.');
+    if (!Number.isInteger(initialPage) || initialPage < 1) return setError('1 이상의 페이지 번호를 입력해 주세요.');
+    void analyze(files[0], initialPage);
+  }
+
+  async function sample() {
+    try {
+      setLoading(true);
+      const response = await api('/api/sample-design.pdf?kind=grid');
+      const file = new File([await response.blob()], 'sample-label.pdf', { type: 'application/pdf' });
+      await analyze(file);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function changePage(page: number) {
+    if (!result || !sourceFile || page === result.file.page) return;
+    if ((JSON.stringify(items) !== JSON.stringify(result.items) || vendor !== result.template.vendor || name !== result.template.name)
+      && !await dialog.confirm('다른 페이지를 분석하면 이 화면에서 수정한 내용이 사라집니다. 계속할까요?')) return;
+    await analyze(sourceFile, page);
   }
 
   function remap(id: number, field: CellKey, label?: string) {
@@ -109,7 +137,6 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
       const imported = draftFromTemplate({ vendor: vendor.trim(), name: name.trim(), layout });
       load({ ...imported, editing: null, dirty: true });
       setMessage(result.file.name + '에서 템플릿 초안을 만들었습니다. 업체명과 이름을 확인하고 저장하세요.');
-      setResult(null);
       setError('');
       onClose(imported.draft.vendor ? '#tpl-name' : '#tpl-vendor');
     } catch (err) {
@@ -122,7 +149,7 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
     <div className="import-mode">
       <header className="studio-bar">
         <button type="button" className="btn btn-sm" disabled={loading} onClick={() => onClose()}>
-          <IconArrowBackUp size={16} aria-hidden="true" />디자인으로 돌아가기
+          <IconArrowBackUp size={16} aria-hidden="true" />템플릿 목록으로 돌아가기
         </button>
         <div className="studio-heading"><h2 className="studio-title" ref={heading} tabIndex={-1}>파일로 템플릿 만들기</h2></div>
         <ol className="import-stepper" aria-label="진행 단계">
@@ -141,6 +168,12 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
                 <h3>원본 <span>{result.file.name}</span></h3>
                 <span className="import-meta">{result.label.width} × {result.label.height} mm / {result.file.text_source}</span>
               </div>
+              {result.file.pages > 1 && <label className="ins-field">분석할 페이지
+                <select value={result.file.page} disabled={loading} onChange={e => void changePage(Number(e.target.value))}>
+                  {Array.from({ length: result.file.pages }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}쪽 / {result.file.pages}쪽</option>)}
+                </select>
+              </label>}
+              {result.file.pages > 1 && <p className="inspector-note">페이지마다 분석해 캔버스로 가져온 뒤 각각 저장하세요.</p>}
               <div className="source-frame" style={{ aspectRatio: result.label.width / result.label.height }}>
                 <img src={result.source_image} alt="원본 라벨 디자인" />
                 {items.map(item => (
@@ -153,7 +186,7 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
                 ))}
               </div>
               <p className="inspector-note">번호로 원본의 글자와 매핑 표를 대조할 수 있습니다.</p>
-              <details className="analysis-details">
+              <details className="analysis-details" open={result.file.name === 'sample-label.pdf' || undefined}>
                 <summary>분석 과정 <span>{result.steps.length}단계</span></summary>
                 <ol className="analysis-steps">
                   {result.steps.map(step => (
@@ -207,8 +240,12 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
               </figure>
               {error && <p className="import-error" role="alert">{error}</p>}
               <div className="import-apply">
-                <button type="button" className="btn" onClick={() => { setResult(null); setError(''); }}>다른 파일</button>
-                <button type="button" className="btn btn-primary" onClick={() => void apply()}>캔버스로 가져오기</button>
+                <button type="button" className="btn" disabled={loading} onClick={async () => {
+                  if ((JSON.stringify(items) !== JSON.stringify(result.items) || vendor !== result.template.vendor || name !== result.template.name)
+                    && !await dialog.confirm('다른 파일을 선택하면 이 화면에서 수정한 내용이 사라집니다. 계속할까요?')) return;
+                  setResult(null); setError('');
+                }}>다른 파일</button>
+                <button type="button" className="btn btn-primary" disabled={loading} onClick={() => void apply()}>캔버스로 가져오기</button>
               </div>
             </section>
           </div>
@@ -217,15 +254,17 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
             <section className={dragging ? 'import-drop drag-active' : 'import-drop'} aria-busy={loading}
               onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(!loading); } }}
               onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
-              onDrop={e => { e.preventDefault(); setDragging(false); void analyze(e.dataTransfer.files); }}>
+              onDrop={e => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}>
               <IconUpload size={32} aria-hidden="true" />
               <h3>{loading ? fileName + ' 분석 중' : '라벨 디자인 업로드'}</h3>
-              <p>{loading ? '글자와 선을 읽고 있습니다. 스캔본은 OCR로 처리합니다.' : '20MB 이하의 PDF 또는 PDF 호환 AI 파일을 선택하세요. 첫 페이지만 읽습니다.'}</p>
+              <p>{loading ? '글자와 선을 읽고 있습니다. 스캔본은 OCR로 처리합니다.' : '20MB 이하의 PDF 또는 PDF 호환 AI 파일을 선택하세요. 여러 페이지는 각각 분석할 수 있습니다.'}</p>
+              <label className="ins-field">먼저 분석할 페이지<input type="number" min="1" step="1" value={initialPage} disabled={loading}
+                onChange={e => setInitialPage(Number(e.target.value))} /></label>
               {error && <p className="import-error" role="alert">{error}</p>}
               <div className="import-actions">
                 <button type="button" className="btn btn-primary" disabled={loading} onClick={() => fileInput.current?.click()}>파일 선택</button>
                 <input id="design-file" ref={fileInput} type="file" accept=".pdf,.ai" hidden disabled={loading}
-                  onChange={e => { void analyze(e.currentTarget.files); e.currentTarget.value = ''; }} />
+                  onChange={e => { pick(e.currentTarget.files); e.currentTarget.value = ''; }} />
               </div>
             </section>
             <section className="import-process" aria-label="처리 과정">
@@ -234,6 +273,8 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
                 {stages.map((stage, i) => <li key={stage}><span className="process-no" aria-hidden="true">{i + 1}</span><b>{stage}</b></li>)}
               </ol>
               <p className="inspector-note">Illustrator에서는 PDF 호환 파일 만들기를 켜고 저장하거나 PDF로 내보내 주세요.</p>
+              <p>샘플 라벨을 분석하면 원본의 번호와 항목 매핑을 비교하고 인쇄 검사 결과까지 확인할 수 있습니다.</p>
+              <button type="button" className="btn" disabled={loading} onClick={() => void sample()}>샘플 라벨로 인식 과정 보기</button>
             </section>
           </div>
         )}

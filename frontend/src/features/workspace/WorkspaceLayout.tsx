@@ -1,20 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { IconChartBar, IconPackage, IconTags, IconX } from '@tabler/icons-react';
 import { LivePulseBadge } from '@/components/LivePulseBadge';
 import { Stepper, type StepItem } from '@/components/Stepper';
 import { Toast } from '@/components/Toast';
-import { productIssues, quantityIssue, totalLabels } from './products';
-import { useWorkspace, WorkspaceProvider } from './WorkspaceProvider';
+import { needsReview, productIssues, quantityIssue, totalLabels } from './products';
+import { useWorkspace } from './WorkspaceProvider';
 
-export function WorkspaceLayout() {
-  return (
-    <WorkspaceProvider>
-      <WorkspaceStage />
-    </WorkspaceProvider>
-  );
-}
-
-function WorkspaceStepper() {
+function WorkspaceStepper({ onNavigate }: { onNavigate: () => void }) {
   const { rows, printedCount } = useWorkspace();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -30,21 +23,21 @@ function WorkspaceStepper() {
       label: '상품 불러오기',
       description: hasRows ? `${rows.length}건 등록됨` : '파일 업로드',
       status: hasRows ? 'done' : 'current',
-      onClick: () => navigate('/products'),
+      onClick: () => { onNavigate(); navigate('/products'); },
     },
     {
       id: 'review',
       label: '정보 및 수량 검수',
       description: reviewed ? '검수 완료' : hasRows ? `확인 ${invalid + mismatch}건` : '대기',
       status: reviewed ? 'done' : hasRows && (pathname === '/products' || invalid > 0 || mismatch > 0) ? 'current' : 'upcoming',
-      onClick: () => navigate('/products'),
+      onClick: () => { onNavigate(); navigate('/products'); },
     },
     {
       id: 'print-setup',
       label: '템플릿 및 인쇄 설정',
       description: printedCount > 0 ? '설정 완료' : '양식 적용',
       status: printedCount > 0 ? 'done' : reviewed && (pathname === '/labels' || pathname === '/templates') ? 'current' : 'upcoming',
-      onClick: () => navigate('/templates'),
+      onClick: () => { onNavigate(); navigate('/templates'); },
     },
     {
       id: 'complete',
@@ -63,10 +56,8 @@ function WorkspaceSummary() {
   const invalid = rows.filter(r => productIssues(r, rows).length).length;
   const mismatch = rows.filter(quantityIssue).length;
   const items: [string, number, string, boolean][] = [
-    ['전체 상품', rows.length, '건', false],
     ['정보 확인 필요', invalid, '건', invalid > 0],
     ['수량 불일치', mismatch, '건', mismatch > 0],
-    ['예정 라벨', totalLabels(rows), '장', false],
   ];
   return (
     <section className="work-status metric-strip" aria-label="작업 현황" id="summary">
@@ -83,7 +74,45 @@ function WorkspaceSummary() {
   );
 }
 
-function WorkspaceStage() {
+export function WorkspaceDashboard() {
+  const { rows, loaded, loadError } = useWorkspace();
+  const details = useRef<HTMLDialogElement>(null);
+  const reviewPending = rows.some(row => needsReview(row, rows));
+  return (
+    <div className="workspace-dashboard">
+      <button type="button" className="workspace-status-toggle" aria-haspopup="dialog"
+        aria-label={reviewPending ? '상황판, 검수 필요' : '상황판'} aria-describedby="workspace-status-hint"
+        aria-controls="workspace-status-details" onClick={() => details.current?.showModal()}>
+        <IconChartBar size={22} aria-hidden="true" />
+        <span className="sidebar-label">상황판</span>
+        {reviewPending && <span className="status-dot" aria-hidden="true" />}
+      </button>
+      <span id="workspace-status-hint" role="tooltip">
+        상황판에서 상품 수와 인쇄할 라벨 수, 작업 진행 상황을 확인하세요.
+        {reviewPending && ' 검수가 필요한 상품이 있습니다.'}
+      </span>
+      <dialog ref={details} id="workspace-status-details" className="workspace-status-details" aria-labelledby="workspace-status-title">
+        <div className="workspace-status-heading">
+          <h2 id="workspace-status-title">상황판</h2>
+          <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label="상황판 닫기" autoFocus
+            onClick={() => details.current?.close()}><IconX size={18} aria-hidden="true" /></button>
+        </div>
+        {loadError ? <p role="alert">{loadError}</p> : !loaded ? <p role="status">불러오는 중</p> : (
+          <>
+            <p className="workspace-status-total">
+              <span><IconPackage size={17} aria-hidden="true" />상품 {rows.length.toLocaleString()}건</span>
+              <span><IconTags size={17} aria-hidden="true" />라벨 {totalLabels(rows).toLocaleString()}장</span>
+            </p>
+            <WorkspaceStepper onNavigate={() => details.current?.close()} />
+            <WorkspaceSummary />
+          </>
+        )}
+      </dialog>
+    </div>
+  );
+}
+
+export function WorkspaceLayout() {
   const { loaded, busy, message, setMessage, snackbarTone, snackbarAction, snackbarCelebrate, clearSnackbar } = useWorkspace();
   const { pathname } = useLocation();
   const stage = useRef<HTMLDivElement>(null);
@@ -98,26 +127,21 @@ function WorkspaceStage() {
     requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
   }, [pathname, studio, message, setMessage]);
 
-  const showToast = !studio || Boolean(snackbarAction) || snackbarCelebrate;
-
   return (
     <>
       <h1 className="sr-only">라벨 작업실</h1>
-      <WorkspaceStepper />
-      <WorkspaceSummary />
       <div id="stage" ref={stage} className={studio ? 'stage stage-studio' : 'stage'}>
         {loaded ? <Outlet /> : <div className="loading-block" role="status"><span className="spinner" aria-hidden="true" />작업 공간을 불러오는 중입니다.</div>}
       </div>
-      {showToast && (
-        <Toast
-          message={message}
-          tone={snackbarTone}
-          action={snackbarAction ?? undefined}
-          celebrate={snackbarCelebrate}
-          autoClose={!busy}
-          onClose={clearSnackbar}
-        />
-      )}
+      <Toast
+        message={message}
+        tone={snackbarTone}
+        action={snackbarAction ?? undefined}
+        celebrate={snackbarCelebrate}
+        compact={studio && snackbarTone === 'success' && !snackbarCelebrate && !snackbarAction}
+        autoClose={!busy}
+        onClose={clearSnackbar}
+      />
     </>
   );
 }

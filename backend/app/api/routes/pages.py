@@ -14,7 +14,7 @@ def _first_existing(*candidates: Path) -> Path | None:
     return next((path for path in candidates if path.is_file()), None)
 
 # Client-side routes. The authentication middleware protects workspace routes.
-APP_ROUTES = ('/', '/products', '/labels', '/templates', '/tickets', '/guide', '/account', '/login')
+APP_ROUTES = ('/', '/products', '/labels', '/templates', '/archive', '/tickets', '/guide', '/account', '/login')
 NOT_BUILT = ('<!doctype html><meta charset="utf-8"><title>라벨 작업실</title>'
              '<p>화면 파일이 없습니다. <code>cd frontend &amp;&amp; npm ci &amp;&amp; npm run build</code>를 실행한 뒤 '
              '서버를 다시 시작하세요.</p>')

@@ -24,9 +24,9 @@ test('member files a request with a screenshot after the form checks', async ({ 
       'GET /api/tickets': () => tickets,
       'POST /api/tickets': request => {
         posts += 1;
-        const body = request.postDataJSON() as { title: string };
+        const body = request.postDataJSON() as { title: string; kind: string };
         if (!body.title.trim()) return { status: 422, json: { detail: '제목과 내용을 확인하세요.' } };
-        tickets = [ticket(2, 'open', { title: body.title, has_screenshot: true }), ...tickets];
+        tickets = [ticket(2, 'open', { title: body.title, kind: body.kind, has_screenshot: true }), ...tickets];
         return { status: 201, json: tickets[0] };
       },
       'GET /api/tickets/2/screenshot': (_request, route) => route.fulfill({ status: 200, body: PNG, contentType: 'image/png' }),

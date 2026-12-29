@@ -357,22 +357,6 @@ button.stepper-node:disabled { cursor: default; }
   .selectable-card:active:not(:disabled) { transform: none; }
 }
 
-/* ---------- Completion Banner (PrintingPage) ---------- */
-.print-complete-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-success-line);
-  border-radius: var(--radius-md);
-  background: var(--color-success-soft);
-  color: var(--color-success);
-}
-.print-complete-banner > div { flex: 1; min-width: 0; }
-.print-complete-banner strong { display: block; font-size: var(--text-sm); }
-.print-complete-banner p { font-size: var(--text-xs); color: var(--color-ink-muted); margin-top: 2px; }
-
 /* ---------- Danger Zone Card ---------- */
 .danger-zone-panel {
   border-color: var(--color-danger-line);

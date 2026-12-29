@@ -95,9 +95,79 @@ export function removeGridAxis(grid: LabelGrid, axis: Axis): LabelGrid {
   return { ...grid, [axis]: sizes, cells: grid.cells.filter(c => !affected.includes(c)) };
 }
 
-/** Resize one row or column; the neighbour absorbs the difference so the label size stays the same. */
+export function cellColumnNumber(grid: LabelGrid, cell: GridCell) {
+  return 1 + grid.cells.filter(other =>
+    other.col < cell.col && other.row <= cell.row && other.row + other.row_span > cell.row
+  ).length;
+}
+
+/** Move the selected cell's vertical edge, keeping the label and unrelated rows fixed. */
+export function resizeGridCellWidth(grid: LabelGrid, index: number, value: number): LabelGrid {
+  const target = grid.cells[index];
+  const edges = [0];
+  for (const width of grid.cols) edges.push(tenth(edges.at(-1)! + width));
+  const start = target.col, end = start + target.col_span;
+  const moveRight = end < grid.cols.length;
+  const boundary = moveRight ? end : start;
+  if (!boundary || !Number.isFinite(value) || value < GRID_MIN_MM) {
+    throw Error('셀 너비는 1mm 이상이어야 하며, 옆에 조정할 셀이 있어야 합니다.');
+  }
+  const next = tenth(moveRight ? edges[start] + value : edges[end] - value);
+  if (next === edges[boundary]) return grid;
+
+  // A vertically merged cell ties together all rows touching the edge.
+  let top = target.row, bottom = target.row + target.row_span;
+  const touches = (cell: GridCell) => (cell.col === boundary || cell.col + cell.col_span === boundary)
+    && cell.row < bottom && cell.row + cell.row_span > top;
+  while (true) {
+    const connected = grid.cells.filter(touches);
+    const first = Math.min(top, ...connected.map(cell => cell.row));
+    const last = Math.max(bottom, ...connected.map(cell => cell.row + cell.row_span));
+    if (first === top && last === bottom) break;
+    top = first;
+    bottom = last;
+  }
+
+  const boxes = grid.cells.map(cell => {
+    const left = cell.col, right = left + cell.col_span;
+    return {
+      x0: left === boundary && touches(cell) ? next : edges[left],
+      x1: right === boundary && touches(cell) ? next : edges[right],
+    };
+  });
+  const coordinates = [...new Set(boxes.flatMap(({ x0, x1 }) => [x0, x1]))].sort((a, b) => a - b);
+  const cols = coordinates.slice(1).map((x, i) => tenth(x - coordinates[i]));
+  if (boxes.some(({ x0, x1 }) => tenth(x1 - x0) < GRID_MIN_MM) || cols.some(size => size < GRID_MIN_MM)) {
+    throw Error('변경한 경계선과 다른 경계선 사이가 1mm 이상이어야 합니다.');
+  }
+  if (cols.length > 8) throw Error('라벨에 서로 다른 열 구간을 최대 8개까지 만들 수 있습니다.');
+
+  return {
+    ...grid,
+    cols,
+    cells: grid.cells.map((cell, i) => {
+      const col = coordinates.indexOf(boxes[i].x0);
+      return { ...cell, col, col_span: coordinates.indexOf(boxes[i].x1) - col };
+    }),
+  };
+}
+
+export function maxColumnWidth(grid: LabelGrid, index: number) {
+  return tenth(190 - sum(grid.cols) + grid.cols[index]);
+}
+
+/** Columns resize independently. Rows share space with their neighbour. */
 export function resizeGridAxis(grid: LabelGrid, axis: Axis, index: number, value: number): LabelGrid {
-  const sizes = [...grid[axis]], other = index < sizes.length - 1 ? index + 1 : index - 1;
+  const sizes = [...grid[axis]];
+  if (axis === 'cols') {
+    const max = maxColumnWidth(grid, index);
+    if (!Number.isFinite(value) || value < GRID_MIN_MM || tenth(value) > max) {
+      throw Error(`열 너비는 ${GRID_MIN_MM}~${max}mm로 입력하세요.`);
+    }
+    sizes[index] = tenth(value);
+    return { ...grid, cols: sizes };
+  }
+  const other = index < sizes.length - 1 ? index + 1 : index - 1;
   if (other < 0 || !Number.isFinite(value) || value < GRID_MIN_MM) throw Error(`인접 칸과 함께 조정하며 각 칸은 ${GRID_MIN_MM}mm 이상이어야 합니다.`);
   value = tenth(value);
   const next = tenth(sizes[other] + sizes[index] - value);
@@ -145,7 +215,8 @@ export function selectGridRange(grid: LabelGrid, start: number, end: number): nu
   return grid.cells.map((c, i) => (touches(c) ? i : -1)).filter(i => i >= 0);
 }
 
-/** Stretches of an inner boundary that no merged cell crosses, in units of the other axis. */
+/** Stretches of an inner boundary that no merged cell crosses, in units of the other axis.
+ * Column boundaries are split per row, since each row's cell widths move on their own (rows stay joined only through a vertically merged cell). */
 export function gridBoundarySegments(grid: LabelGrid, axis: Axis, index: number): { start: number; end: number }[] {
   const vertical = axis === 'cols', count = vertical ? grid.rows.length : grid.cols.length;
   const limit = (vertical ? grid.cols : grid.rows).length;
@@ -156,14 +227,15 @@ export function gridBoundarySegments(grid: LabelGrid, axis: Axis, index: number)
     const other = vertical ? c.row : c.col, otherSpan = vertical ? c.row_span : c.col_span;
     if (start <= index && start + span > index + 1) for (let i = other; i < other + otherSpan; i++) blocked[i] = true;
   }
+  const joined = (row: number) => grid.cells.some(c => (c.col === index + 1 || c.col + c.col_span === index + 1) && c.row < row && row < c.row + c.row_span);
   const segments: { start: number; end: number }[] = [];
   let begin: number | null = null;
   for (let i = 0; i <= count; i++) {
-    if (i < count && !blocked[i] && begin === null) begin = i;
-    if ((i === count || blocked[i]) && begin !== null) {
+    if (begin !== null && (i === count || blocked[i] || (vertical && !joined(i)))) {
       segments.push({ start: begin, end: i });
       begin = null;
     }
+    if (i < count && !blocked[i] && begin === null) begin = i;
   }
   return segments;
 }

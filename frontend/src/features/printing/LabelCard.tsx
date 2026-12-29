@@ -5,7 +5,6 @@ import { useLabelDrafts, usePreview } from '@/features/products/stepState';
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import { missingFields, TEMPLATE_FIELD_NAMES, templateSummary } from '@/features/workspace/products';
 import { errorMessage, sendJson } from '@/lib/api';
-import { revealResult } from '@/lib/browser';
 import { resetCellFontSizes, scaleGridAxis } from '@/lib/grid';
 import type { FieldKey, GridCell, LabelElement, Layout, Product } from '@/lib/types';
 import { LayoutInput } from './LayoutInput';
@@ -63,7 +62,7 @@ export function LabelCard({ row, index: i, onEdit, onOpenTemplate }: Props) {
     const grid = layout.grid;
     const style: CSSProperties = {
       gridTemplateColumns: grid.cols.map(n => `minmax(0,${n}fr)`).join(' '),
-      gridTemplateRows: grid.rows.map(n => `minmax(62px,${n}fr)`).join(' '),
+      gridTemplateRows: grid.rows.map(n => `minmax(51px,${n}fr)`).join(' '),
     };
     fields = (
       <div className="label-edit label-edit-template-grid" style={style}>
@@ -142,7 +141,6 @@ export function LabelCard({ row, index: i, onEdit, onOpenTemplate }: Props) {
     } finally {
       ws.setBusy(false);
     }
-    requestAnimationFrame(() => revealResult(document.querySelector(`#label-detail-${i} .generated-preview`)));
   };
 
   return (
@@ -196,14 +194,16 @@ export function LabelCard({ row, index: i, onEdit, onOpenTemplate }: Props) {
           <span className="draft-status" data-draft-status={i} role="status">{hasDraft ? '저장하지 않은 변경 사항' : ''}</span>
         </div>
         {previewing && preview && (
-          <div className="generated-preview">
+          <dialog className="generated-preview preview-dialog" aria-label={`${row.name} 라벨 PDF 미리보기`}
+            ref={node => { if (node && !node.open) node.showModal(); }} onClose={clearPreview}>
             <div className="generated-preview-head">
               <strong>생성된 PDF 미리보기</strong>
               <a href={preview.url} target="_blank" rel="noopener">새 창으로 열기<IconExternalLink size={14} stroke={1.75} aria-hidden="true" /></a>
+              <button type="button" className="btn btn-sm" onClick={clearPreview}>닫기</button>
             </div>
             <iframe src={preview.url} title={`${row.name} 라벨 PDF 미리보기`} />
             <small>미리보기는 한 장입니다. 실제 PDF에는 지정된 수량이 들어갑니다.</small>
-          </div>
+          </dialog>
         )}
       </div>
     </article>

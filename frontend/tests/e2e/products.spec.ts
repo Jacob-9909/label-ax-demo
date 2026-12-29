@@ -43,6 +43,7 @@ test('product table shows flags and thumbnails and fits narrow screens', async (
   await workspace(page, fixtureRows());
   await page.goto('/products');
   await expect(page.locator('.preparation-row')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: '상황판, 검수 필요' }).locator('.status-dot')).toBeVisible();
   await expect(page.locator('.source-card')).toHaveCount(0);
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });

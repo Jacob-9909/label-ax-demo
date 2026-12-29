@@ -10,7 +10,6 @@ import { isPicked, pdfName, type PrintPlan } from './printPlan';
 interface Props {
   plan: PrintPlan;
   located: number | null;
-  batchResult: string;
   applyTemplate: (indices: number[], id: string) => Promise<boolean>;
   onEdit: (index: number) => void;
   onOpenTemplate: (id: number) => void;
@@ -18,7 +17,7 @@ interface Props {
 }
 
 /** The products to print: pick, template, file name and the 상세 편집 panel of each. */
-export function PrintTargets({ plan, located, batchResult, applyTemplate, onEdit, onOpenTemplate, onOpenStudio }: Props) {
+export function PrintTargets({ plan, located, applyTemplate, onEdit, onOpenTemplate, onOpenStudio }: Props) {
   const { rows, templates, busy } = useWorkspace();
   const [sortBy, setSortBy] = useSortBy();
   const [picks, setPicks] = usePdfPicks();
@@ -66,7 +65,6 @@ export function PrintTargets({ plan, located, batchResult, applyTemplate, onEdit
         <button type="button" className="link-button" id="open-studio" onClick={onOpenStudio}>
           <IconTemplate size={16} stroke={1.75} aria-hidden="true" />템플릿 관리 ({templates.length})
         </button>
-        <span id="batch-result" className="batch-result" role="status">{batchResult}</span>
         <SortControl value={sortBy} onChange={setSortBy} />
       </div>
       <div className="pdf-target-list" role="region" aria-label="출력 상품 목록" tabIndex={0}>

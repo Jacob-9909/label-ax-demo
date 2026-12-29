@@ -14,11 +14,12 @@ interface ToastProps {
   duration?: number;
   action?: ToastAction;
   celebrate?: boolean;
+  compact?: boolean;
   onClose: () => void;
 }
 
 /** Floating bottom notification/snackbar with optional single action (e.g. Undo). */
-export function Toast({ message, tone = 'info', autoClose = true, duration, action, celebrate = false, onClose }: ToastProps) {
+export function Toast({ message, tone = 'info', autoClose = true, duration, action, celebrate = false, compact = false, onClose }: ToastProps) {
   const effectiveDuration = duration ?? (action ? 5000 : 3500);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export function Toast({ message, tone = 'info', autoClose = true, duration, acti
   };
 
   return (
-    <div role="status" aria-live="polite" className="app-toast-wrap">
+    <div role="status" aria-live="polite" className={compact ? 'app-toast-wrap app-toast-compact' : 'app-toast-wrap'}>
       {message && (
         <div key={message} className={`app-toast is-${tone}`}>
           {tone === 'success' && celebrate ? (

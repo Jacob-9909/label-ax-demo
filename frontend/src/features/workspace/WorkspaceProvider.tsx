@@ -10,7 +10,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useBlocker } from 'react-router';
-import { isWorkspacePath } from '@/app/AppLayout';
+import { isWorkspacePath } from '@/app/workspaceSteps';
 import { useDialog } from '@/app/dialog';
 import { useUser } from '@/app/session';
 import { api, errorMessage, getJson, sendJson } from '@/lib/api';
@@ -45,6 +45,7 @@ export interface SnackbarOptions {
 interface WorkspaceValue {
   user: SessionUser;
   loaded: boolean;
+  loadError: string;
   rows: Product[];
   revision: number;
   settings: Layout;
@@ -84,11 +85,24 @@ const EMPTY_PARTS: DraftParts = { drafts: {}, quantities: {}, product: null, tem
 const hasDraft = (parts: DraftParts) => !!parts.product || !!parts.template
   || Object.keys(parts.drafts).length > 0 || Object.keys(parts.quantities).length > 0;
 
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
+export function WorkspaceProvider({ children, inWorkspace }: { children: ReactNode; inWorkspace: boolean }) {
+  const [printedCount, setPrintedCount] = useState(0);
+  // Leaving the editor discards its drafts and navigation guards, but keeps the PDF count.
+  return <WorkspaceSession key={String(inWorkspace)} inWorkspace={inWorkspace} printedCount={printedCount}
+    markPrinted={setPrintedCount}>{children}</WorkspaceSession>;
+}
+
+function WorkspaceSession({ children, inWorkspace, printedCount, markPrinted }: {
+  children: ReactNode;
+  inWorkspace: boolean;
+  printedCount: number;
+  markPrinted: (count: number) => void;
+}) {
   const user = useUser();
   const dialog = useDialog();
   const [loaded, setLoaded] = useState(false);
   const [rows, setRows] = useState<Product[]>([]);
+  const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
   const [settings, setSettings] = useState<Layout>(DEFAULT_SETTINGS);
   const [sources, setSources] = useState<SourceFile[]>([]);
@@ -99,7 +113,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [snackbarTone, setSnackbarTone] = useState<SnackbarTone>('info');
   const [snackbarAction, setSnackbarAction] = useState<ToastAction | null>(null);
   const [snackbarCelebrate, setSnackbarCelebrate] = useState(false);
-  const [printedCount, setPrintedCount] = useState(0);
   const [store] = useState(() => new PersistentStore());
 
   const setMessage = useCallback((next: string) => {
@@ -123,9 +136,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setSnackbarCelebrate(false);
   }, []);
 
-  const markPrinted = useCallback((count: number) => {
-    setPrintedCount(count);
-  }, []);
 
   const latestRef = useRef({ rows, revision, settings, busy });
   latestRef.current = { rows, revision, settings, busy };
@@ -134,7 +144,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getJson<WorkspaceData>('/api/workspace'), getJson<Template[]>('/api/templates')])
+    Promise.all([getJson<WorkspaceData>('/api/workspace'), inWorkspace ? getJson<Template[]>('/api/templates') : []])
       .then(([data, list]) => {
         if (cancelled) return;
         setRows(data.rows);
@@ -144,10 +154,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setSettings(data.settings || DEFAULT_SETTINGS);
         setTemplates(list);
       })
-      .catch(err => { if (!cancelled) setMessage(errorMessage(err)); })
+      .catch(err => {
+        if (cancelled) return;
+        setLoadError(errorMessage(err));
+        setMessage(errorMessage(err));
+      })
       .finally(() => { if (!cancelled) setLoaded(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [inWorkspace]);
 
   const persist = useCallback(async (next: Product[], nextSettings?: Layout, clearSource = false) => {
     const current = latestRef.current;
@@ -160,7 +174,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setRows(next);
       setSettings(layout);
       setRevision(result.revision);
-      if (clearSource) { setSourceName(''); setSources([]); setPrintedCount(0); }
+      if (clearSource) { setSourceName(''); setSources([]); markPrinted(0); }
       setMessage('');
       return true;
     } catch (err) {
@@ -169,18 +183,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [setBusy, setMessage]);
+  }, [setBusy, setMessage, markPrinted]);
 
   const replace = useCallback((data: { rows: Product[]; revision: number; sources?: SourceFile[] }) => {
     latestRef.current = { ...latestRef.current, rows: data.rows, revision: data.revision };
     setRows(data.rows);
     setRevision(data.revision);
-    setPrintedCount(0);
+    setLoadError('');
+    markPrinted(0);
     if (data.sources) {
       setSources(data.sources);
       setSourceName(data.sources[0]?.name || '');
     }
-  }, []);
+  }, [markPrinted]);
 
   // ---- Draft archive: keep unsaved edits in label_history so nothing typed is lost. ----
   const parts = useRef<DraftParts>({ ...EMPTY_PARTS });
@@ -248,7 +263,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     guards.current.add(guard);
     return () => { guards.current.delete(guard); };
   }, []);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => inWorkspace && currentLocation.pathname !== nextLocation.pathname);
   const blockerRef = useRef(blocker);
   blockerRef.current = blocker;
   const checking = useRef(false);
@@ -279,10 +294,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [blocker, dialog]);
 
   const value = useMemo<WorkspaceValue>(() => ({
-    user, loaded, rows, revision, settings, sources, sourceName, templates, setTemplates, busy, setBusy,
+    user, loaded, loadError, rows, revision, settings, sources, sourceName, templates, setTemplates, busy, setBusy,
     message, setMessage, snackbarTone, snackbarAction, snackbarCelebrate, showSnackbar, clearSnackbar,
     printedCount, markPrinted, persist, replace, latest, store, setDraftPart, addLeaveGuard,
-  }), [user, loaded, rows, revision, settings, sources, sourceName, templates, busy, setBusy,
+  }), [user, loaded, loadError, rows, revision, settings, sources, sourceName, templates, busy, setBusy,
     message, setMessage, snackbarTone, snackbarAction, snackbarCelebrate, showSnackbar, clearSnackbar,
     printedCount, markPrinted, persist, replace, latest, store, setDraftPart, addLeaveGuard]);
 

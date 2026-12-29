@@ -402,6 +402,21 @@ class BatchImportTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(scanned['file']['text_source'], 'OCR')
         self.assertEqual([i['field'] for i in scanned['items']], ['name', 'origin'])
 
+    async def test_design_import_selects_each_page(self):
+        with fitz.open() as doc:
+            for text in ('FIRST123', 'SECOND456'):
+                page = doc.new_page(width=90*label_render.MM, height=52*label_render.MM)
+                page.insert_text((20, 30), text, fontsize=10)
+            data = doc.tobytes()
+        first = await templates_api.template_import_file(FakeUpload('labels.pdf', data), 1)
+        second = await templates_api.template_import_file(FakeUpload('labels.pdf', data), 2)
+        self.assertEqual((first['file']['page'], second['file']['page'], second['file']['pages']), (1, 2, 2))
+        self.assertEqual((first['items'][0]['text'], second['items'][0]['text']), ('FIRST123', 'SECOND456'))
+        self.assertNotEqual(first['template']['name'], second['template']['name'])
+        with self.assertRaises(HTTPException) as caught:
+            await templates_api.template_import_file(FakeUpload('labels.pdf', data), 3)
+        self.assertEqual(caught.exception.status_code, 400)
+
     async def test_unreadable_design_files_are_rejected(self):
         for name, data in [('old.ai', b'%!PS-Adobe-3.0 illustrator'), ('label.png', b'png'), ('broken.pdf', b'%PDF-broken')]:
             with self.subTest(name=name), self.assertRaises(HTTPException) as caught:

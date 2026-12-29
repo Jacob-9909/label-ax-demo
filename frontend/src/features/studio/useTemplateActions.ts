@@ -2,7 +2,7 @@
 import { useCallback, useRef } from 'react';
 import { revealResult } from '@/lib/browser';
 import { api, errorMessage, getJson, sendJson } from '@/lib/api';
-import { resetCellFontSizes, resizeGridAxis, scaleGridAxis, type Axis } from '@/lib/grid';
+import { resetCellFontSizes, resizeGridAxis, resizeGridCellWidth, scaleGridAxis, type Axis } from '@/lib/grid';
 import type { CellKey, Template } from '@/lib/types';
 import { usePersistentState } from '@/features/workspace/WorkspaceProvider';
 import { applyFieldKey, draftFromTemplate, draftLayout, emptyTemplate, resetHistory, sortTemplates, type Mode, type StudioState } from './model';
@@ -33,6 +33,7 @@ export function useTemplateActions() {
     load({ ...opened, editing: copy ? null : template, dirty: copy });
     requestAnimationFrame(() => revealResult(artboardRef.current));
     if (focusSelector) focusLater(focusSelector);
+    return true;
   }, [latest, get, dialog, setMessage, load, artboardRef, focusLater]);
 
   const deleteTemplate = useCallback(async (id: number) => {
@@ -83,8 +84,8 @@ export function useTemplateActions() {
     if (latest().busy) return;
     if (get().dirty && !await dialog.confirm('작성 중인 템플릿을 지울까요?')) return;
     load({ draft: emptyTemplate(), mode: 'grid', editing: null, dirty: false });
-    focusLater('#tpl-vendor', true);
-  }, [latest, get, dialog, load, focusLater]);
+    return true;
+  }, [latest, get, dialog, load]);
 
   const save = useCallback(async () => {
     if (latest().busy) return;
@@ -98,7 +99,7 @@ export function useTemplateActions() {
       setTemplates(list => sortTemplates([...list.filter(t => t.id !== saved.id), saved]));
       setState({ ...get(), editing: saved, previousBlocks: null, dirty: false });
       setSearch('');
-      ws.showSnackbar(`${saved.vendor} / ${saved.name} 템플릿을 저장했습니다.`, { tone: 'success', celebrate: true });
+      ws.showSnackbar(editing ? '구성을 저장했습니다.' : '템플릿을 저장했습니다.', { tone: 'success' });
     } catch (err) {
       setMessage(errorMessage(err));
     } finally {
@@ -133,10 +134,20 @@ export function useTemplateActions() {
     return true;
   }, [get, dialog, edit, focusLater]);
 
-  /** Width of one column or height of one row, typed in the inspector. */
-  const setAxisSize = useCallback((axis: Axis, index: number, value: string) => {
+  const setCellWidth = (index: number, value: string) => {
     try {
-      const grid = resizeGridAxis(get().draft.grid, axis, index, Number(value));
+      const current = get().draft.grid;
+      const grid = resizeGridCellWidth(current, index, Number(value));
+      if (grid !== current) edit(d => { d.grid = grid; });
+      setMessage('');
+    } catch (err) {
+      setMessage(errorMessage(err));
+    }
+  };
+
+  const setRowHeight = useCallback((index: number, value: string) => {
+    try {
+      const grid = resizeGridAxis(get().draft.grid, 'rows', index, Number(value));
       edit(d => { d.grid = grid; });
       setMessage('');
     } catch (err) {
@@ -167,5 +178,5 @@ export function useTemplateActions() {
     }, true);
   }, [edit, get]);
 
-  return { openTemplate, deleteTemplate, newTemplate, save, switchMode, setCellKey, setAxisSize, setGridSize, setFontSize, load };
+  return { openTemplate, deleteTemplate, newTemplate, save, switchMode, setCellKey, setRowHeight, setCellWidth, setGridSize, setFontSize, load };
 }

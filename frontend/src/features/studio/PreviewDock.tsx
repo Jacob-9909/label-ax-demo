@@ -1,23 +1,30 @@
-import { useEffect } from 'react';
-import { IconAlertTriangle, IconExternalLink, IconRefresh } from '@tabler/icons-react';
+import { useEffect, useRef } from 'react';
+import { IconAlertTriangle, IconExternalLink, IconRefresh, IconX } from '@tabler/icons-react';
 import { useStudio } from './StudioContext';
 import { previewStateText } from './usePreview';
 
 export function PreviewDock() {
   const { s, ws, selectCell, selectElement, preview } = useStudio();
   const { preview: p, setPreview, schedule, refresh, openPdf, openingPdf } = preview;
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (p.open && !node.open) node.showModal();
+    if (!p.open && node.open) node.close();
+  }, [p.open]);
 
   useEffect(() => {
     if (p.open) schedule();
   }, [schedule, p.open, p.view, p.sample, s.draft, s.mode, ws.rows]);
 
   return (
-    <details className="studio-preview" aria-label="PDF 미리보기" open={p.open}
-      onToggle={e => {
-        const open = e.currentTarget.open;
-        if (open !== p.open) setPreview(prev => ({ ...prev, open }));
-      }}>
-      <summary>PDF 미리보기 <span className="preview-state" role="status">{previewStateText(p)}</span></summary>
+    <dialog ref={dialog} className="studio-preview" aria-labelledby="preview-title"
+      onClose={() => setPreview(prev => ({ ...prev, open: false }))}>
+      <div className="preview-title"><h3 id="preview-title">PDF 미리보기 <span className="preview-state" role="status">{previewStateText(p)}</span></h3>
+        <button type="button" className="icon-btn" aria-label="미리보기 닫기" onClick={() => setPreview(prev => ({ ...prev, open: false }))}><IconX size={18} aria-hidden="true" /></button>
+      </div>
       <div className="preview-head">
         <div className="segmented small" role="radiogroup" aria-label="미리보기 범위">
           {([['label', '라벨 1장'], ['sheet', 'A4 배치']] as const).map(([view, title]) => (
@@ -48,7 +55,7 @@ export function PreviewDock() {
           <ul className="preview-warnings">
             {p.warnings.map(({ kind, index, message }, i) => (
               <li key={i}>{index !== null && kind !== 'layout' && p.mode === s.mode ? (
-                <button type="button" className="row-link" onClick={() => kind === 'cell' ? selectCell(index) : selectElement(index)}>
+                <button type="button" className="row-link" onClick={() => { dialog.current?.close(); kind === 'cell' ? selectCell(index) : selectElement(index); }}>
                   <IconAlertTriangle size={14} aria-hidden="true" />{message}
                 </button>
               ) : <span className="preview-issue">{message}</span>}</li>
@@ -56,6 +63,6 @@ export function PreviewDock() {
           </ul>
         )}
       </div>}
-    </details>
+    </dialog>
   );
 }

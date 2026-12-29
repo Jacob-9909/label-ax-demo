@@ -1,4 +1,4 @@
-import { IconArrowBackUp, IconArrowForwardUp, IconArrowRight, IconDeviceFloppy, IconLayoutBoardSplit, IconTable, IconTemplate } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowBackUp, IconArrowForwardUp, IconArrowRight, IconDeviceFloppy, IconLayoutBoardSplit, IconTable, IconTemplate } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import type { Mode } from './model';
 import { useStudio } from './StudioContext';
@@ -6,7 +6,7 @@ import { useTemplateActions } from './useTemplateActions';
 
 const ICON = { size: 16, stroke: 1.75, 'aria-hidden': true } as const;
 
-export function StudioBar() {
+export function StudioBar({ onBack }: { onBack: () => void }) {
   const { s, edit, checkpoint, busy, undo, redo, ws } = useStudio();
   const { switchMode } = useTemplateActions();
   const navigate = useNavigate();
@@ -16,6 +16,9 @@ export function StudioBar() {
   return (
     <header className="studio-bar">
       <div className="studio-heading">
+        <button type="button" className="btn btn-sm btn-quiet btn-icon" onClick={onBack} title="템플릿 목록" aria-label="템플릿 목록">
+          <IconArrowLeft {...ICON} />
+        </button>
         <h2 tabIndex={-1} className="studio-title"><IconTemplate size={18} stroke={1.75} aria-hidden="true" />템플릿 디자인</h2>
         <span className={dirty ? 'badge badge-warning studio-state' : 'badge studio-state'} id="studio-state">{state}</span>
       </div>

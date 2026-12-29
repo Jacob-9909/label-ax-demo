@@ -2,6 +2,7 @@ import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router';
 import { AccountPage } from '@/features/account/AccountPage';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { GuidePage } from '@/features/guide/GuidePage';
+import { ArchivePage } from '@/features/printing/ArchivePage';
 import { PrintingPage } from '@/features/printing/PrintingPage';
 import { ProductsPage } from '@/features/products/ProductsPage';
 import { StudioPage } from '@/features/studio/StudioPage';
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/products', element: <ProductsPage /> },
           { path: '/labels', element: <PrintingPage /> },
+          { path: '/archive', element: <ArchivePage /> },
           { path: '/templates', element: <StudioPage /> },
         ],
       },

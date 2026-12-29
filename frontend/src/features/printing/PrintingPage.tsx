@@ -1,8 +1,7 @@
-import { IconArrowRight, IconBook, IconDownload, IconFileDownload, IconFileExport, IconListCheck, IconPencil, IconPrinter, IconTemplate, IconX } from '@tabler/icons-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconArrowRight, IconBook, IconDownload, IconFileDownload, IconFileExport, IconListCheck, IconPencil, IconPrinter, IconTemplate } from '@tabler/icons-react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDialog } from '@/app/dialog';
-import { AnimatedCheckmark } from '@/components/AnimatedCheckmark';
 import { ProductEditor } from '@/features/products/ProductEditor';
 import { useLabelDrafts, usePdfNames, usePdfPicks, usePreview, usePublishDrafts, useSortBy } from '@/features/products/stepState';
 import { useFocusAfterRender } from '@/features/products/useFocusAfterRender';
@@ -31,11 +30,7 @@ export function PrintingPage() {
   const [drafts] = useLabelDrafts();
   const [, , clearPreview] = usePreview();
   const [located, setLocated] = useState<number | null>(null);
-  const [batchResult, setBatchResult] = useState('');
-  const [completedCount, setCompletedCount] = useState<number | null>(null);
-  const resultTimer = useRef(0);
   usePublishDrafts();
-  useEffect(() => () => clearTimeout(resultTimer.current), []);
 
   const { rows, templates, settings } = ws;
   const plan = printPlan(rows, sortBy, picks, drafts, settings);
@@ -57,9 +52,7 @@ export function PrintingPage() {
     });
     if (!await ws.persist(next)) return false;
     clearPreview();
-    clearTimeout(resultTimer.current);
-    setBatchResult(`${indices.length}개 상품에 ${id === 'default' ? '기본 라벨 복원' : '템플릿 적용'} 완료`);
-    resultTimer.current = window.setTimeout(() => setBatchResult(''), 3500);
+    ws.showSnackbar(`${indices.length}개 상품에 ${id === 'default' ? '기본 라벨을 복원했습니다.' : '템플릿을 적용했습니다.'}`, { tone: 'success' });
     return true;
   }, [templates, drafts, dialog, ws, clearPreview]);
 
@@ -96,7 +89,6 @@ export function PrintingPage() {
         await shown;
         return;
       }
-      setCompletedCount(null);
       for (const item of picked) {
         ws.setMessage(`PDF를 생성하고 있습니다. (${done + 1}/${picked.length}) ${rows[item.i].name}`);
         const response = await sendJson('/api/render', 'POST', { revision, index: item.i, filename: item.file });
@@ -105,8 +97,10 @@ export function PrintingPage() {
         if (done < picked.length) await sleep(400);
       }
       ws.markPrinted(done);
-      setCompletedCount(done);
-      ws.showSnackbar(`인쇄용 PDF ${done}개를 생성했습니다.`, { tone: 'success', celebrate: true });
+      ws.showSnackbar(`인쇄용 PDF ${done}개를 생성했습니다.`, {
+        tone: 'success', celebrate: true,
+        action: { label: '작업 저장소', onClick: () => navigate('/archive') },
+      });
     } catch (err) {
       const message = (done ? `PDF ${done}개를 생성한 뒤 중단했습니다: ` : '') + errorMessage(err);
       ws.setMessage(message);
@@ -177,21 +171,9 @@ export function PrintingPage() {
             </button>
           </div>
         </div>
-        {completedCount !== null && (
-          <div className="print-complete-banner" role="status">
-            <AnimatedCheckmark size={44} tone="success" label="PDF 생성 완료" />
-            <div>
-              <strong>인쇄용 PDF {completedCount}개 생성이 완료되었어요</strong>
-              <p>브라우저 다운로드 폴더에서 파일을 확인해 주세요.</p>
-            </div>
-            <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label="완료 안내 닫기" onClick={() => setCompletedCount(null)}>
-              <IconX size={16} stroke={1.75} aria-hidden="true" />
-            </button>
-          </div>
-        )}
         <PrintStatus plan={plan} onJump={jump} />
         <GroupPanel applyTemplate={applyTemplate} />
-        <PrintTargets plan={plan} located={located} batchResult={batchResult} applyTemplate={applyTemplate}
+        <PrintTargets plan={plan} located={located} applyTemplate={applyTemplate}
           onEdit={i => void editing.toggle(i)} onOpenTemplate={id => void openTemplate(id)} onOpenStudio={() => navigate('/templates')} />
         <div className="button-row print-footer">
           <button type="button" className="btn" onClick={() => navigate('/templates')}>

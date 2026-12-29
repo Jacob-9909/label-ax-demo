@@ -370,11 +370,12 @@
 /* ---------- Floating toast ---------- */
 .app-toast-wrap {
   position: fixed;
-  right: max(var(--space-4), env(safe-area-inset-right));
+  left: 50%;
+  transform: translateX(-50%);
   bottom: max(var(--space-4), env(safe-area-inset-bottom));
   z-index: 60;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   max-width: min(440px, calc(100vw - 32px));
   pointer-events: none;
 }
@@ -410,6 +411,9 @@
 }
 .app-toast.is-error > svg { color: var(--color-danger); }
 .app-toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.app-toast-compact.app-toast-wrap { justify-content: center; }
+.app-toast-compact .app-toast { width: max-content; min-width: 0; padding: 6px 9px; gap: 6px; font-size: var(--text-xs); }
+.app-toast-compact .app-toast > span { white-space: nowrap; }
 .app-toast-action {
   flex: none;
   min-height: 30px;
@@ -454,6 +458,6 @@
   .dialog-close { width: 44px; }
 }
 @media (max-width: 700px) {
-  .app-toast-wrap { left: var(--space-4); right: var(--space-4); max-width: none; justify-content: stretch; }
+  .app-toast-wrap { left: var(--space-4); right: var(--space-4); max-width: none; justify-content: stretch; transform: none; }
   .app-toast { width: 100%; }
 }

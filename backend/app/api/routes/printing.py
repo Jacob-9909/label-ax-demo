@@ -39,8 +39,10 @@ def render_pdf(job: RenderJob):
     for row in job.rows:
         key = str(row.get('template_id') or ('custom' if row.get('layout') else 'default'))
         quantities[key] = quantities.get(key, 0) + int(row['label_qty'])
+    representative = next((row for row in job.rows if row.get('image')), job.rows[0])
     db.sql(history_insert('print', {'row_count':len(job.rows), 'template_labels':quantities,
-        'labels':sum(quantities.values()), 'skus':[row['sku'] for row in job.rows]},
+        'labels':sum(quantities.values()), 'skus':[row['sku'] for row in job.rows],
+        'product_name':representative.get('name'), 'product_image':representative.get('image')},
         name=filename, data=pdf, revision=job.revision) + ';')
     return Response(pdf,media_type='application/pdf',headers={'Content-Disposition':'attachment; filename="labels.pdf"'})
 

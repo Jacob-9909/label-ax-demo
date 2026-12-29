@@ -143,7 +143,7 @@ def sample_design(kind: Literal['grid', 'free', 'scan'] = 'grid'):
 
 
 @router.post('/api/template-import')
-async def template_import_file(file: UploadFile = File(...)):
+async def template_import_file(file: UploadFile = File(...), page: int = 1):
     """Archive the design source and analysis, then return the template draft."""
     name = Path((file.filename or 'design.pdf').replace('\\', '/')).name
     if not name or len(name) > 255:
@@ -152,7 +152,7 @@ async def template_import_file(file: UploadFile = File(...)):
     if len(data) > MAX_PDF:
         raise HTTPException(400, '디자인 파일은 20MB 이하여야 합니다.')
     try:
-        result = await run_in_threadpool(template_import.analyze, data, name, recognize_image)
+        result = await run_in_threadpool(template_import.analyze, data, name, recognize_image, page)
     except template_import.DesignError as exc:
         set_error_context('design_parse_error', str(exc))
         raise HTTPException(400, str(exc)) from exc

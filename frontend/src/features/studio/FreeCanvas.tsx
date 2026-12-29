@@ -61,15 +61,26 @@ export function FreeCanvas() {
       const xEdges = [dw, ...others.flatMap(o => [Number(o.x), Number(o.x) + Number(o.width)])];
       const yEdges = [dh, ...others.flatMap(o => [Number(o.y), Number(o.y) + Number(o.height)])];
       let width = Number(el.width), height = Number(el.height);
-      if (r.dir !== 's') width = round1(snap(Number(el.x) + r.width + (e.clientX - r.startX) * dw / r.box.width, xEdges) - Number(el.x));
-      if (r.dir !== 'e') height = round1(snap(Number(el.y) + r.height + (e.clientY - r.startY) * dh / r.box.height, yEdges) - Number(el.y));
+      if (r.dir !== 's') {
+        const next = r.width + (e.clientX - r.startX) * dw / r.box.width;
+        width = e.shiftKey || e.altKey ? Math.round(next / 5) * 5 : round1(snap(Number(el.x) + next, xEdges) - Number(el.x));
+      }
+      if (r.dir !== 'e') {
+        const next = r.height + (e.clientY - r.startY) * dh / r.box.height;
+        height = e.shiftKey || e.altKey ? Math.round(next / 5) * 5 : round1(snap(Number(el.y) + next, yEdges) - Number(el.y));
+      }
       if (!fitsFree(current, r.i, { x: Number(el.x), y: Number(el.y), width, height })) return;
       edit(d => { Object.assign(d.elements[r.i], { width, height }); }, true);
       return;
     }
     const g = drag.current;
     if (!g) return;
-    const position = snapBlock(numericBoxes(current.elements), g.i, g.x + (e.clientX - g.startX) * dw / g.box.width, g.y + (e.clientY - g.startY) * dh / g.box.height, dw, dh);
+    const x = g.x + (e.clientX - g.startX) * dw / g.box.width, y = g.y + (e.clientY - g.startY) * dh / g.box.height;
+    const item = current.elements[g.i];
+    const rounded = { x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5 };
+    const position = e.shiftKey || e.altKey
+      ? (fitsFree(current, g.i, { ...rounded, width: Number(item.width), height: Number(item.height) }) ? rounded : null)
+      : snapBlock(numericBoxes(current.elements), g.i, x, y, dw, dh);
     if (!position) return;
     edit(d => { Object.assign(d.elements[g.i], position); }, true);
     setGuideFor(g.i);

@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { CanvasArea } from './CanvasArea';
 import { DesignImport } from './DesignImport';
-import { Inspector } from './Inspector';
 import { Library } from './Library';
-import { Layers, Palette } from './Palette';
-import { PreviewDock } from './PreviewDock';
 import { ShareBox } from './ShareBox';
 import { StudioBar } from './StudioBar';
 import { StudioProvider, useStudio } from './StudioContext';
@@ -24,6 +21,7 @@ function StudioEditor() {
   const { setDraftPart } = ws;
   const { draft, editing, dirty, mode, history } = s;
   const shares = useShares();
+  const [editingCanvas, setEditingCanvas] = useState(false);
   const { save, openTemplate } = useTemplateActions();
   const { key, state } = useLocation();
   const openedFrom = useRef<string | null>(null);
@@ -38,13 +36,15 @@ function StudioEditor() {
     const id: unknown = state?.editTemplate;
     if (openedFrom.current === key || typeof id !== 'number') return;
     openedFrom.current = key;
-    void openTemplate(id, false, '#tpl-vendor');
-  }, [key, state, openTemplate]);
+    void openTemplate(id, false).then(opened => {
+      if (opened) { setEditingCanvas(true); focusLater('#tpl-vendor'); }
+    });
+  }, [key, state, openTemplate, focusLater]);
 
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       const target = e.target;
-      if (importOpen || dialog.isOpen() || !(target instanceof HTMLElement)) return;
+      if (!editingCanvas || importOpen || dialog.isOpen() || !(target instanceof HTMLElement)) return;
       if (target !== document.body && !rootRef.current?.contains(target)) return;
       const typing = target.matches('input:not([type=radio],[type=checkbox]), select, textarea, [contenteditable]');
       const mod = e.ctrlKey || e.metaKey;
@@ -113,35 +113,37 @@ function StudioEditor() {
     }
     document.addEventListener('keydown', shortcuts);
     return () => document.removeEventListener('keydown', shortcuts);
-  }, [importOpen, rootRef, dialog, busy, get, undo, redo, update, edit, selectCell, selectElement, removeFreeElement, assignField, dismissTip]);
+  }, [editingCanvas, importOpen, rootRef, dialog, busy, get, undo, redo, update, edit, selectCell, selectElement, removeFreeElement, assignField, dismissTip]);
+
+  function enterEditor(focus = '#tpl-vendor') {
+    setEditingCanvas(true);
+    focusLater(focus);
+  }
 
   return (
     <div className="studio" ref={rootRef} data-mode={mode}>
       {importOpen !== null && <div hidden={!importOpen}>
-        <DesignImport open={importOpen} onClose={(focus = '#open-import') => { setImportOpen(false); focusLater(focus); }} />
+        <DesignImport open={importOpen} onClose={focus => {
+          setImportOpen(false);
+          if (focus) enterEditor(focus);
+          else focusLater('#open-import');
+        }} />
       </div>}
-      {!importOpen && (
-        <>
-          <ShareBox shares={shares} />
+      {!importOpen && (editingCanvas ? (
+        <div className="studio-workspace">
           <form id="template-form" ref={form} autoComplete="off" onSubmit={e => { e.preventDefault(); void save(); }}>
             <fieldset className="studio-form" disabled={busy}>
-              <StudioBar />
-              <div className="studio-body">
-                <aside className="studio-left" aria-label="템플릿과 항목">
-                  <Library onShare={shares.shareTemplate} onOpenImport={() => setImportOpen(true)} />
-                  <Palette />
-                  {mode === 'free' && <Layers />}
-                </aside>
-                <CanvasArea />
-                <aside className="studio-right" aria-label="속성 및 PDF 미리보기">
-                  <Inspector />
-                  <PreviewDock />
-                </aside>
-              </div>
+              <StudioBar onBack={() => { setEditingCanvas(false); focusLater('#template-library-title'); }} />
+              <CanvasArea />
             </fieldset>
           </form>
-        </>
-      )}
+        </div>
+      ) : (
+        <div className="studio-catalog">
+          <Library onEdit={() => enterEditor()} onShare={shares.shareTemplate} onOpenImport={() => setImportOpen(true)} />
+          <ShareBox shares={shares} />
+        </div>
+      ))}
     </div>
   );
 }
