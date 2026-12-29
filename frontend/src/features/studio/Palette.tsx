@@ -56,7 +56,8 @@ export function Layers() {
       <div className="studio-section-head"><h3>블록 순서 <span className="section-count tabular">{list.length}/{MAX_BLOCKS}</span></h3></div>
       <ol className="layer-list">
         {list.map((el, i) => {
-          const classes = ['layer', s.freeSelection === i && 'selected', conflicts.has(i) && 'conflict', over === i && 'block-drop-target', dragging === i && 'dragging-block'].filter(Boolean).join(' ');
+          const selected = s.freeSelection.includes(i);
+          const classes = ['layer', selected && 'selected', conflicts.has(i) && 'conflict', over === i && 'block-drop-target', dragging === i && 'dragging-block'].filter(Boolean).join(' ');
           return (
             <li key={i} data-block-row={i} className={classes}
               onDragOver={e => { if (dragged.current === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(i); }}
@@ -67,7 +68,8 @@ export function Layers() {
                 onDragEnd={end}>
                 <IconGripVertical size={16} stroke={1.75} aria-hidden="true" />
               </button>
-              <button type="button" className="layer-name" data-select-element={i} aria-pressed={s.freeSelection === i} onClick={() => selectElement(i, 'layer')}>
+              <button type="button" className="layer-name" data-select-element={i} aria-pressed={selected}
+                onClick={e => selectElement(i, 'layer', e.shiftKey || e.ctrlKey || e.metaKey ? 'toggle' : 'replace')}>
                 <b>{fieldName(el.key)}</b><small>{el.label + slotSampleValue(el, sample)}</small>
               </button>
               <span className="layer-order">

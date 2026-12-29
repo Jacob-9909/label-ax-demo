@@ -17,7 +17,7 @@ export function useTemplateActions() {
 
   /** Replace the draft and start a fresh undo history. */
   const load = useCallback((next: Partial<StudioState>) => {
-    setState(resetHistory({ ...get(), gridSelection: [0], freeSelection: null, previousBlocks: null, ...next }));
+    setState(resetHistory({ ...get(), gridSelection: [0], freeSelection: [], previousBlocks: null, ...next }));
     preview.reset();
     setMessage('');
   }, [get, setState, preview, setMessage]);

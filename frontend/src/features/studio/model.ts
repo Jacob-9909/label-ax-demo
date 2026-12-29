@@ -37,7 +37,7 @@ export interface StudioState {
   draft: TemplateDraft;
   mode: Mode;
   gridSelection: number[];
-  freeSelection: number | null;
+  freeSelection: number[];
   /** The saved template being edited, or null for a new or copied draft. */
   editing: Template | null;
   dirty: boolean;
@@ -177,21 +177,181 @@ export function placeFreeElement(draft: TemplateDraft, key: FieldKey, at: { x: n
   return null;
 }
 
-/** 세로 정렬: stack blocks top to bottom in reading order with a 3 mm inset. Mutates the elements. */
+const boxOverlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width - 0.001 && b.x < a.x + a.width - 0.001 && a.y < b.y + b.height - 0.001 && b.y < a.y + a.height - 0.001;
+
+const elementBox = (e: DraftElement): Box => ({ x: Number(e.x), y: Number(e.y), width: Number(e.width), height: Number(e.height) });
+
+/** Scale positive heights into `totalHeight` in tenths of a mm, keeping every item >= 1 mm. */
+function distributeHeights(heights: number[], totalHeight: number): number[] | null {
+  const n = heights.length;
+  const units = Math.floor(totalHeight * 10 + 0.001);
+  if (!n || units < n * 10) return null;
+  const safe = heights.map(h => (Number.isFinite(h) && h > 0 ? h : 1));
+  const total = sum(safe);
+  const parts = safe.map(h => Math.max(10, Math.floor(h / total * units)));
+  let diff = sum(parts) - units;
+  while (diff > 0) {
+    const order = parts.map((p, i) => ({ i, p })).filter(x => x.p > 10).sort((a, b) => b.p - a.p || a.i - b.i);
+    if (!order.length) return null;
+    parts[order[0].i]--;
+    diff--;
+  }
+  while (diff < 0) {
+    const remainders = safe.map((h, i) => ({ i, r: h / total * units - parts[i] })).sort((a, b) => b.r - a.r || a.i - b.i);
+    parts[remainders[0].i]++;
+    diff++;
+  }
+  return parts.map(p => p / 10);
+}
+
+/** 세로 정렬: stack blocks top to bottom in reading order, shrinking proportionally if they overflow. Mutates the elements. */
 export function stackElements(draft: TemplateDraft): boolean {
   const w = Number(draft.width), h = Number(draft.height);
   const sorted = draft.elements.map((e, i) => ({ e, i })).sort((a, b) => Number(a.e.y) - Number(b.e.y) || Number(a.e.x) - Number(b.e.x));
+  if (!sorted.length || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || h < sorted.length) return false;
   const total = sorted.reduce((n, v) => n + Number(v.e.height), 0);
-  if (!Number.isFinite(total) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || total > h + 0.001) return false;
+  if (!Number.isFinite(total)) return false;
   const inset = w > 6 ? 3 : 0;
-  let y = Math.min(3, Math.floor((h - total + 0.001) * 5) / 10);
-  for (const { e } of sorted) {
-    e.x = inset;
-    e.y = Math.round(y * 10) / 10;
-    e.width = w - 2 * inset;
-    y += Number(e.height);
+  const blockW = Math.max(1, round1(w - 2 * inset));
+  if (total <= h + 0.001) {
+    let y = Math.min(3, Math.floor((h - total + 0.001) * 5) / 10);
+    for (const { e } of sorted) {
+      e.x = inset;
+      e.y = Math.round(y * 10) / 10;
+      e.width = w - 2 * inset;
+      y += Number(e.height);
+    }
+    return true;
   }
+  const scaled = distributeHeights(sorted.map(v => Number(v.e.height)), h);
+  if (!scaled) return false;
+  let y = 0;
+  sorted.forEach(({ e }, idx) => {
+    e.x = inset;
+    e.y = round1(y);
+    e.width = blockW;
+    e.height = scaled[idx];
+    y += scaled[idx];
+  });
   return true;
+}
+
+/** Union bounding box of the selected free blocks, or null when nothing valid is selected. */
+export function freeSelectionBounds(elements: DraftElement[], indices: number[]): Box | null {
+  const boxes = [...new Set(indices)].map(i => elements[i]).filter(Boolean).map(elementBox);
+  if (!boxes.length || boxes.some(b => ![b.x, b.y, b.width, b.height].every(Number.isFinite))) return null;
+  const minX = Math.min(...boxes.map(b => b.x)), minY = Math.min(...boxes.map(b => b.y));
+  const maxX = Math.max(...boxes.map(b => b.x + b.width)), maxY = Math.max(...boxes.map(b => b.y + b.height));
+  return { x: round1(minX), y: round1(minY), width: round1(maxX - minX), height: round1(maxY - minY) };
+}
+
+/** Shift a group of free blocks together, clamping inside the label when possible and avoiding new overlaps. */
+export function moveFreeSelection(draft: TemplateDraft, indices: number[], dx: number, dy: number, snap5mm = false): DraftElement[] | null {
+  const sel = [...new Set(indices)].filter(i => draft.elements[i]);
+  const bounds = freeSelectionBounds(draft.elements, sel);
+  const dw = Number(draft.width), dh = Number(draft.height);
+  if (!sel.length || !bounds || !Number.isFinite(dw) || !Number.isFinite(dh)) return null;
+  const selectedSet = new Set(sel);
+  let tx = bounds.x + dx, ty = bounds.y + dy;
+  if (snap5mm) {
+    tx = Math.round(tx / 5) * 5;
+    ty = Math.round(ty / 5) * 5;
+  }
+  const clampAxis = (pos: number, size: number, limit: number) =>
+    size <= limit ? Math.max(0, Math.min(limit - size, pos)) : Math.max(limit - size, Math.min(0, pos));
+  const adx = round1(clampAxis(tx, bounds.width, dw) - bounds.x);
+  const ady = round1(clampAxis(ty, bounds.height, dh) - bounds.y);
+  const next = draft.elements.map((e, i) => selectedSet.has(i)
+    ? { ...e, x: round1(Number(e.x) + adx), y: round1(Number(e.y) + ady) }
+    : e);
+  for (const i of sel) {
+    const oldA = elementBox(draft.elements[i]), newA = elementBox(next[i]);
+    for (let j = 0; j < draft.elements.length; j++) {
+      if (selectedSet.has(j)) continue;
+      const other = elementBox(draft.elements[j]);
+      if (!boxOverlap(oldA, other) && boxOverlap(newA, other)) return null;
+    }
+  }
+  return next;
+}
+
+/** Scale selected blocks proportionally into `target` using endpoint rounding so touching edges stay flush. */
+export function scaleFreeSelection(draft: TemplateDraft, indices: number[], target: Box): DraftElement[] | null {
+  const sel = [...new Set(indices)].filter(i => draft.elements[i]);
+  const bounds = freeSelectionBounds(draft.elements, sel);
+  const dw = Number(draft.width), dh = Number(draft.height);
+  if (!sel.length || !bounds || bounds.width <= 0 || bounds.height <= 0 || target.width < 1 || target.height < 1) return null;
+  const selectedSet = new Set(sel);
+  const sx = target.width / bounds.width, sy = target.height / bounds.height;
+  const next = draft.elements.map((e, i) => {
+    if (!selectedSet.has(i)) return e;
+    const x0 = Number(e.x), y0 = Number(e.y), x1 = x0 + Number(e.width), y1 = y0 + Number(e.height);
+    const nx0 = round1(target.x + (x0 - bounds.x) * sx), nx1 = round1(target.x + (x1 - bounds.x) * sx);
+    const ny0 = round1(target.y + (y0 - bounds.y) * sy), ny1 = round1(target.y + (y1 - bounds.y) * sy);
+    return { ...e, x: nx0, y: ny0, width: round1(nx1 - nx0), height: round1(ny1 - ny0) };
+  });
+  for (const i of sel) {
+    const oldB = elementBox(draft.elements[i]), newB = elementBox(next[i]);
+    if (newB.width < 1 || newB.height < 1) return null;
+    const wasInside = oldB.x >= -0.001 && oldB.y >= -0.001 && oldB.x + oldB.width <= dw + 0.001 && oldB.y + oldB.height <= dh + 0.001;
+    const isInside = newB.x >= -0.001 && newB.y >= -0.001 && newB.x + newB.width <= dw + 0.001 && newB.y + newB.height <= dh + 0.001;
+    if (wasInside && !isInside) return null;
+    if (!wasInside) {
+      if (newB.x < Math.min(-0.001, oldB.x - 0.001) || newB.y < Math.min(-0.001, oldB.y - 0.001)
+        || newB.x + newB.width > Math.max(dw + 0.001, oldB.x + oldB.width + 0.001)
+        || newB.y + newB.height > Math.max(dh + 0.001, oldB.y + oldB.height + 0.001)) return null;
+    }
+    for (let j = 0; j < draft.elements.length; j++) {
+      if (j === i) continue;
+      const oldOther = elementBox(draft.elements[j]), newOther = elementBox(next[j]);
+      if (!boxOverlap(oldB, oldOther) && boxOverlap(newB, newOther)) return null;
+    }
+  }
+  return next;
+}
+
+/** Fit overflowing blocks inside the label: preserve 2D layout when non-overlapping, else stack vertically. */
+export function fitElementsToLabel(draft: TemplateDraft): boolean {
+  const els = draft.elements, dw = Number(draft.width), dh = Number(draft.height);
+  if (!els.length || !Number.isFinite(dw) || !Number.isFinite(dh) || dw <= 0 || dh <= 0) return false;
+  const boxes = els.map(elementBox);
+  let hasOverlap = false;
+  for (let i = 0; i < boxes.length && !hasOverlap; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (boxOverlap(boxes[i], boxes[j])) { hasOverlap = true; break; }
+    }
+  }
+  const bounds = freeSelectionBounds(els, els.map((_, i) => i));
+  if (!hasOverlap && bounds && bounds.width > 0 && bounds.height > 0) {
+    const tw = Math.min(dw, bounds.width), th = Math.min(dh, bounds.height);
+    const tx = bounds.width > dw ? 0 : Math.max(0, Math.min(dw - bounds.width, bounds.x));
+    const ty = bounds.height > dh ? 0 : Math.max(0, Math.min(dh - bounds.height, bounds.y));
+    const sx = tw / bounds.width, sy = th / bounds.height;
+    const candidates = els.map((e, i) => {
+      const b = boxes[i];
+      const nx0 = round1(tx + (b.x - bounds.x) * sx), nx1 = round1(tx + (b.x + b.width - bounds.x) * sx);
+      const ny0 = round1(ty + (b.y - bounds.y) * sy), ny1 = round1(ty + (b.y + b.height - bounds.y) * sy);
+      return { ...e, x: nx0, y: ny0, width: round1(nx1 - nx0), height: round1(ny1 - ny0) };
+    });
+    if (candidates.every(c => Number(c.width) >= 1 && Number(c.height) >= 1) && freeConflicts({ ...draft, elements: candidates }).size === 0) {
+      draft.elements = candidates;
+      return true;
+    }
+  }
+  return stackElements(draft);
+}
+
+/** Suggest a label width/height that wraps all blocks with balanced margin (clamped to 190 x 130 mm). */
+export function fitLabelToElements(draft: TemplateDraft): { width: number; height: number } | null {
+  const bounds = freeSelectionBounds(draft.elements, draft.elements.map((_, i) => i));
+  if (!bounds) return null;
+  const padX = Math.max(0, Math.min(3, bounds.x));
+  const padY = Math.max(0, Math.min(3, bounds.y));
+  return {
+    width: round1(Math.min(190, Math.max(5, bounds.x + bounds.width + padX))),
+    height: round1(Math.min(130, Math.max(5, bounds.y + bounds.height + padY))),
+  };
 }
 
 /** Index of the cell under a point of the grid preview. */
@@ -316,8 +476,7 @@ function restoreSnapshot(s: StudioState, snap: string, history: StudioHistory): 
   const { d, m } = JSON.parse(snap) as { d: TemplateDraft; m: Mode };
   let gridSelection = s.gridSelection.filter(i => i < d.grid.cells.length);
   if (!gridSelection.length) gridSelection = [0];
-  let freeSelection = s.freeSelection;
-  if (freeSelection !== null && freeSelection >= d.elements.length) freeSelection = d.elements.length ? d.elements.length - 1 : null;
+  const freeSelection = s.freeSelection.filter(i => i < d.elements.length);
   return { ...s, draft: d, mode: m, dirty: true, previousBlocks: null, gridSelection, freeSelection, history };
 }
 
@@ -337,9 +496,9 @@ export function redo(s: StudioState): StudioState | null {
 
 /** A fresh history starting at the current draft, as after opening a template. */
 export const resetHistory = (s: StudioState): StudioState =>
-  withCheckpoint({ ...s, freeSelection: s.draft.elements.length ? 0 : null, history: { past: [], future: [] } });
+  withCheckpoint({ ...s, freeSelection: s.draft.elements.length ? [0] : [], history: { past: [], future: [] } });
 
 export const initialStudioState = (): StudioState => withCheckpoint({
-  draft: emptyTemplate(), mode: 'grid', gridSelection: [0], freeSelection: null, editing: null, dirty: false, previousBlocks: null,
+  draft: emptyTemplate(), mode: 'grid', gridSelection: [0], freeSelection: [], editing: null, dirty: false, previousBlocks: null,
   history: { past: [], future: [] },
 });

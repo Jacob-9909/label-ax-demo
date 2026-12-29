@@ -3,7 +3,7 @@ import { cellColumnNumber, GRID_MIN_MM } from '@/lib/grid';
 import type { Align, CellKey, FieldKey, GridCell } from '@/lib/types';
 import type { ReactNode } from 'react';
 import { AlignControl, DraftInput, NumField } from './inputs';
-import { applyFieldKey, FIELD_ENTRIES, freeConflicts, num, sheetCapacity } from './model';
+import { applyFieldKey, FIELD_ENTRIES, freeConflicts, num, round1, sheetCapacity } from './model';
 import { useStudio } from './StudioContext';
 import { useTemplateActions } from './useTemplateActions';
 
@@ -20,7 +20,7 @@ export function Inspector() {
         disabled={!hasContent}
         onClick={() => assignField('empty')}><IconEraser size={16} stroke={1.75} aria-hidden="true" /></button>}
       <button type="button" className="icon-btn" id="copy-item" aria-label="복사" title="복사" aria-keyshortcuts="Control+c Meta+c"
-        disabled={grid ? gridSelection.length !== 1 : freeSelection === null} onClick={copyItem}><IconCopy size={16} stroke={1.75} aria-hidden="true" /></button>
+        disabled={grid ? gridSelection.length !== 1 : freeSelection.length !== 1} onClick={copyItem}><IconCopy size={16} stroke={1.75} aria-hidden="true" /></button>
       <button type="button" className="icon-btn" id="paste-item" aria-label="붙여넣기" title="붙여넣기" aria-keyshortcuts="Control+v Meta+v"
         disabled={clipboard?.mode !== mode} onClick={pasteItem}><IconClipboard size={16} stroke={1.75} aria-hidden="true" /></button>
       {grid && <>
@@ -126,49 +126,84 @@ function GridProperties({ actions }: { actions: ReactNode }) {
 }
 
 function FreeProperties({ actions }: { actions: ReactNode }) {
-  const { s, edit, checkpoint } = useStudio();
-  const { draft, freeSelection: index } = s;
-  if (index === null || !draft.elements[index]) return <>
-    <h3>블록 속성</h3>
+  const { s, edit, checkpoint, fitElements } = useStudio();
+  const { draft, freeSelection } = s;
+  const conflicts = freeConflicts(draft);
+  const selected = freeSelection.map(i => draft.elements[i]).filter(Boolean);
+  const count = selected.length;
+  const fitButton = conflicts.size > 0 ? (
+    <button type="button" className="ribbon-warning" onClick={fitElements} title="클릭하여 모든 블록을 라벨 안에 자동 맞춤">
+      초과 자동 맞춤
+    </button>
+  ) : null;
+  if (!count) return <>
+    <div className="inspector-title"><h3>블록 속성</h3>{fitButton}</div>
     <div className="ribbon-row"><p className="inspector-note">편집할 블록을 선택하세요.</p>{actions}</div>
   </>;
-  const block = draft.elements[index];
+  const multi = count > 1;
+  const block = selected[0];
+  const index = freeSelection[0];
+  const commonNum = (key: 'x' | 'y' | 'width' | 'height') => {
+    const first = Number(block[key]);
+    return selected.every(item => Number(item[key]) === first) ? String(first) : '';
+  };
+  const commonAlign = selected.every(item => item.align === block.align) ? block.align : null;
+  const hasConflict = multi ? conflicts.size > 0 : conflicts.has(index);
   const write = (key: 'x' | 'y' | 'width' | 'height' | 'label' | 'text' | 'align', value: string, live = true) => edit(d => {
-    if (key === 'align') d.elements[index].align = value as Align;
-    else d.elements[index][key] = value;
+    if (key === 'align') {
+      for (const i of freeSelection) if (d.elements[i]) d.elements[i].align = value as Align;
+    } else if (d.elements[index]) {
+      d.elements[index][key] = value;
+    }
   }, live);
+  const commitMultiNum = (key: 'x' | 'y' | 'width' | 'height', value: string) => {
+    const n = Number(value);
+    const min = key === 'x' || key === 'y' ? 0 : 1;
+    if (value === '' || !Number.isFinite(n) || n < min || n > 190) return;
+    edit(d => {
+      for (const i of freeSelection) if (d.elements[i]) d.elements[i][key] = round1(n);
+    });
+  };
   return (
     <>
       <div className="inspector-title">
         <h3>블록 속성</h3>
-        {freeConflicts(draft).has(index) && <p className="ribbon-warning" title="다른 블록과 겹치거나 라벨 밖에 있어 저장할 수 없습니다.">겹침 또는 범위 초과</p>}
+        {multi && <span>{count}개 선택</span>}
+        {hasConflict && fitButton}
       </div>
-      <div className="ribbon-row" key={index}>
-        {([['x', '왼쪽'], ['y', '위쪽'], ['width', '너비'], ['height', '높이']] as const).map(([key, label]) => (
-          <NumField key={key} id={'el-' + key} label={label} unit="mm" value={block[key]}
-            min={key === 'x' || key === 'y' ? 0 : 0.1} max={190} required onLive={value => write(key, value)} onCommit={checkpoint} />
-        ))}
+      <div className="ribbon-row" key={freeSelection.join(',')}>
+        {([['x', '왼쪽'], ['y', '위쪽'], ['width', '너비'], ['height', '높이']] as const).map(([key, label]) => {
+          const val = multi ? commonNum(key) : block[key];
+          return (
+            <NumField key={key} id={'el-' + key} label={label} unit="mm" value={val}
+              placeholder={multi && val === '' ? '혼합' : undefined}
+              min={key === 'x' || key === 'y' ? 0 : 1} max={190} required={!multi}
+              onLive={multi ? undefined : value => write(key, value)}
+              onCommit={multi ? value => commitMultiNum(key, value) : checkpoint} />
+          );
+        })}
         {actions}
       </div>
       <div className="ribbon-row">
         <div className="ins-field">
-          <select aria-label="표시 항목" title="표시 항목" value={block.key} onChange={e => {
+          <select aria-label="표시 항목" title="표시 항목" value={multi ? '' : block.key} disabled={multi} onChange={e => {
             const key = e.target.value as FieldKey;
             edit(d => { applyFieldKey(d.elements[index], key); });
           }}>
+            <option value="" hidden>여러 블록</option>
             {FIELD_ENTRIES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </select>
         </div>
         <div className="ins-field">
-          <DraftInput key={index} aria-label="앞 문구" placeholder="앞 문구" title="앞 문구"
-            value={block.label} maxLength={80} onLive={value => write('label', value)} onCommit={checkpoint} />
+          <DraftInput key={freeSelection.join(',')} aria-label="앞 문구" placeholder="앞 문구" title="앞 문구"
+            value={multi ? '' : block.label} disabled={multi} maxLength={80} onLive={value => write('label', value)} onCommit={checkpoint} />
         </div>
         <div className="ins-field">
-          <DraftInput key={index} aria-label="고정 문구" placeholder="고정 문구" title="고정 문구"
-            value={block.key === 'static' ? block.text : ''} disabled={block.key !== 'static'} maxLength={200}
+          <DraftInput key={freeSelection.join(',')} aria-label="고정 문구" placeholder="고정 문구" title="고정 문구"
+            value={!multi && block.key === 'static' ? block.text : ''} disabled={multi || block.key !== 'static'} maxLength={200}
             onLive={value => write('text', value)} onCommit={checkpoint} />
         </div>
-        <AlignControl name="block-align" value={block.align} onChange={align => write('align', align, false)} />
+        <AlignControl name="block-align" value={commonAlign} onChange={align => write('align', align, false)} />
       </div>
     </>
   );

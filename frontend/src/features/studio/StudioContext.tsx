@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/api';
 import type { CellKey, FieldKey, GridCell } from '@/lib/types';
 import { usePersistentState, useWorkspace } from '@/features/workspace/WorkspaceProvider';
 import {
-  applyFieldKey, initialStudioState, MAX_BLOCKS, numericBoxes, placeFreeElement, redo as redoState, round1, sampleRow, stackElements,
+  applyFieldKey, fitElementsToLabel, freeConflicts, initialStudioState, MAX_BLOCKS, numericBoxes, placeFreeElement, redo as redoState, round1, sampleRow, stackElements,
   undo as undoState, withCheckpoint, type DraftElement, type Mode, type SampleContext, type StudioState, type TemplateDraft,
 } from './model';
 import { usePreview, type PreviewApi } from './usePreview';
@@ -96,30 +96,59 @@ function useStudioValue() {
     focusLater(cellSelector(i));
   }, [update, focusLater]);
 
-  const selectElement = useCallback((i: number | null, focus: 'canvas' | 'layer' = 'canvas') => {
-    update(prev => ({ ...prev, freeSelection: i }));
+  const selectElement = useCallback((i: number | null, focus: 'canvas' | 'layer' = 'canvas', mode: 'replace' | 'toggle' = 'replace') => {
+    update(prev => {
+      if (i === null) return { ...prev, freeSelection: [] };
+      const next = mode === 'toggle'
+        ? (prev.freeSelection.includes(i) ? prev.freeSelection.filter(n => n !== i) : [...prev.freeSelection, i].sort((a, b) => a - b))
+        : [i];
+      return { ...prev, freeSelection: next };
+    });
     if (i !== null) focusLater(focus === 'canvas' ? blockSelector(i) : `[data-select-element="${i}"]`);
   }, [update, focusLater]);
+
+  const selectElements = useCallback((indices: number[]) => {
+    update(prev => {
+      const valid = [...new Set(indices)].filter(i => i >= 0 && i < prev.draft.elements.length).sort((a, b) => a - b);
+      return { ...prev, freeSelection: valid };
+    });
+  }, [update]);
+
+  const selectAllElements = useCallback((toggle = false) => {
+    update(prev => {
+      const n = prev.draft.elements.length;
+      if (toggle && n > 0 && prev.freeSelection.length === n) return { ...prev, freeSelection: [] };
+      return { ...prev, freeSelection: Array.from({ length: n }, (_, i) => i) };
+    });
+  }, [update]);
 
   const addFreeElement = useCallback((key: FieldKey, at: { x: number; y: number } | null = null, copy: DraftElement | null = null) => {
     const current = get();
     if (current.draft.elements.length >= MAX_BLOCKS) { setMessage('블록은 20개까지 추가할 수 있습니다.'); return; }
     const placed = placeFreeElement(current.draft, key, at, copy);
     if (!placed) { setMessage('빈 공간이 없습니다. 라벨을 키우거나 기존 블록 크기를 줄여 주세요.'); return; }
-    edit(draft => { draft.elements.push(placed); return { freeSelection: draft.elements.length - 1 }; });
+    edit(draft => { draft.elements.push(placed); return { freeSelection: [draft.elements.length - 1] }; });
     setMessage('');
     focusLater(blockSelector(current.draft.elements.length));
   }, [get, edit, setMessage, focusLater]);
 
-  const removeFreeElement = useCallback((i: number) => {
+  const removeFreeElements = useCallback((indices: number[]) => {
     const list = get().draft.elements;
-    if (!list[i]) return;
-    if (list.length <= 1) { setMessage('항목은 하나 이상 필요합니다.'); return; }
-    const remaining = list.length - 1, next = Math.min(i, remaining - 1);
-    edit(draft => { draft.elements.splice(i, 1); return { freeSelection: next }; });
+    const targets = [...new Set(indices)].filter(i => list[i]).sort((a, b) => a - b);
+    if (!targets.length) return;
+    if (list.length - targets.length < 1) { setMessage('항목은 하나 이상 필요합니다.'); return; }
+    const targetSet = new Set(targets);
+    const remaining = list.length - targets.length;
+    const next = Math.min(targets[0], remaining - 1);
+    edit(draft => {
+      draft.elements = draft.elements.filter((_, i) => !targetSet.has(i));
+      return { freeSelection: [next] };
+    });
     setMessage('');
     focusLater(blockSelector(next));
   }, [get, edit, setMessage, focusLater]);
+
+  const removeFreeElement = useCallback((i: number) => removeFreeElements([i]), [removeFreeElements]);
 
   const assignField = useCallback((key: CellKey, targets?: number[]) => {
     const current = get();
@@ -141,7 +170,8 @@ function useStudioValue() {
       const { key, label, text, align, font_size } = current.draft.grid.cells[current.gridSelection[0]];
       setClipboard({ mode: 'grid', item: { key, label, text, align, font_size } });
     } else {
-      const block = current.freeSelection === null ? undefined : current.draft.elements[current.freeSelection];
+      if (current.freeSelection.length !== 1) return;
+      const block = current.draft.elements[current.freeSelection[0]];
       if (!block) return;
       setClipboard({ mode: 'free', item: { ...block } });
     }
@@ -187,7 +217,7 @@ function useStudioValue() {
     edit(draft => {
       const previousBlocks = structuredClone(draft.elements);
       draft.elements = arranged;
-      return { previousBlocks, freeSelection: to };
+      return { previousBlocks, freeSelection: [to] };
     });
     setMessage('항목 순서를 변경했습니다. 저장하면 템플릿에 반영됩니다.');
     focusLater(`[data-move-block="${to}"]:not(:disabled)`);
@@ -195,9 +225,18 @@ function useStudioValue() {
 
   const stack = useCallback(() => {
     const draft = structuredClone(get().draft), before = structuredClone(draft.elements);
-    if (!stackElements(draft)) { setMessage('블록의 높이 합이 라벨을 벗어납니다. 라벨을 키우거나 블록 높이를 줄여 주세요.'); return; }
+    if (!stackElements(draft)) { setMessage('라벨 높이가 블록 개수보다 작습니다. 라벨을 키우거나 블록을 줄여 주세요.'); return; }
     update(prev => ({ ...prev, draft, previousBlocks: before, dirty: true }));
     setMessage('블록을 세로로 정렬했습니다. 저장하면 템플릿에 반영됩니다.');
+  }, [get, update, setMessage]);
+
+  const fitElements = useCallback(() => {
+    const current = get().draft;
+    if (freeConflicts(current).size === 0) { setMessage('모든 블록이 이미 라벨 안에 있습니다.'); return; }
+    const draft = structuredClone(current), before = structuredClone(draft.elements);
+    if (!fitElementsToLabel(draft)) { setMessage('라벨이 너무 작아 블록을 모두 담을 수 없습니다. 라벨 크기를 키워 주세요.'); return; }
+    update(prev => ({ ...prev, draft, previousBlocks: before, dirty: true }));
+    setMessage('블록을 라벨 안에 맞췄습니다. 저장하면 템플릿에 반영됩니다.');
   }, [get, update, setMessage]);
 
   const undoArrange = useCallback(() => {
@@ -252,7 +291,7 @@ function useStudioValue() {
     rootRef, artboardRef, focusLater,
     fieldNames, setFieldNames, clipboard, setClipboard, tipVisible, dismissTip, draggedField, dropTarget, setDropTarget,
     preview, sample,
-    selectCell, selectElement, addFreeElement, removeFreeElement, assignField, copyItem, pasteItem, format, copyFormat, pasteFormat, moveBlock, stack, undoArrange, gridOp, undo, redo,
+    selectCell, selectElement, selectElements, selectAllElements, addFreeElement, removeFreeElement, removeFreeElements, assignField, copyItem, pasteItem, format, copyFormat, pasteFormat, moveBlock, stack, fitElements, undoArrange, gridOp, undo, redo,
   };
 }
 

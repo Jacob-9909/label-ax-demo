@@ -1,6 +1,6 @@
 import {
-  IconArrowBackUp, IconArrowsJoin2, IconArrowsSplit2, IconBraces, IconColumnInsertRight, IconColumnRemove, IconLayoutRows, IconMaximize,
-  IconMinus, IconPlus, IconRowInsertBottom, IconRowRemove, IconSquarePlus, IconTrash, IconFileSearch, type Icon,
+  IconArrowBackUp, IconArrowsJoin2, IconArrowsMinimize, IconArrowsSplit2, IconBraces, IconColumnInsertRight, IconColumnRemove, IconLayoutRows, IconMaximize,
+  IconMinus, IconPlus, IconRowInsertBottom, IconRowRemove, IconSelectAll, IconSquarePlus, IconTrash, IconFileSearch, type Icon,
 } from '@tabler/icons-react';
 import type { MouseEvent } from 'react';
 import { MAX_BLOCKS, MM_PX } from './model';
@@ -18,10 +18,11 @@ function Tool({ icon: ToolIcon, title, disabled = false, onClick, ...attrs }: {
 }
 
 export function LayoutTools() {
-  const { s, gridOp, addFreeElement, stack, undoArrange, removeFreeElement } = useStudio();
+  const { s, gridOp, addFreeElement, stack, fitElements, undoArrange, removeFreeElements, selectAllElements } = useStudio();
   const { draft, gridSelection, freeSelection, previousBlocks } = s;
   const cell = gridSelection.length === 1 ? draft.grid.cells[gridSelection[0]] : null;
   const n = draft.elements.length;
+  const allSelected = n > 0 && freeSelection.length === n;
   const run = (op: GridOp) => (e: MouseEvent<HTMLButtonElement>) => { void gridOp(op, e.currentTarget); };
 
   return (
@@ -39,10 +40,15 @@ export function LayoutTools() {
       ) : (
         <div className="free-toolbar" role="toolbar" aria-label="블록 편집">
           <Tool id="add-element" icon={IconSquarePlus} title="고정 문구 블록 추가" disabled={n >= MAX_BLOCKS} onClick={() => addFreeElement('static')} />
+          <button type="button" id="select-all-elements" className={allSelected ? 'tool active' : 'tool'} aria-pressed={allSelected}
+            aria-label="모든 블록 선택" title="모든 블록 선택 (Ctrl+A)" disabled={n === 0} onClick={() => selectAllElements(true)}>
+            <IconSelectAll size={16} stroke={1.75} aria-hidden="true" />
+          </button>
+          <Tool id="fit-elements" icon={IconArrowsMinimize} title="모든 블록을 라벨 안에 맞게 자동 조정" disabled={n === 0} onClick={fitElements} />
+          <Tool data-remove-element={String(freeSelection[0] ?? -1)} icon={IconTrash} title={freeSelection.length > 1 ? `선택한 블록 ${freeSelection.length}개 삭제` : '선택한 블록 삭제'}
+            disabled={!freeSelection.length || n <= 1} onClick={() => removeFreeElements(freeSelection)} />
           <Tool id="stack-elements" icon={IconLayoutRows} title="블록을 위에서부터 빈틈없이 정렬" onClick={stack} />
           <Tool id="undo-arrange" icon={IconArrowBackUp} title="정렬 되돌리기" disabled={!previousBlocks} onClick={undoArrange} />
-          <Tool data-remove-element={String(freeSelection ?? -1)} icon={IconTrash} title="선택한 블록 삭제" disabled={freeSelection === null || n <= 1}
-            onClick={() => { if (freeSelection !== null) removeFreeElement(freeSelection); }} />
         </div>
       )}
     </section>

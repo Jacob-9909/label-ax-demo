@@ -28,6 +28,8 @@
     "vite.config.ts",
     "tests",
     "src/lib",
+    "src/features/studio/model.ts",
+    "src/features/workspace/products.ts",
     "src/features/tickets/tickets.ts",
     "src/app/theme.tsx",
     "src/components/BackToTop.tsx",

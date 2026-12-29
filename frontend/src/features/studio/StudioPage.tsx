@@ -6,7 +6,7 @@ import { Library } from './Library';
 import { ShareBox } from './ShareBox';
 import { StudioBar } from './StudioBar';
 import { StudioProvider, useStudio } from './StudioContext';
-import { ARROWS, fitsFree, neighbourCell, round1, type ArrowKey } from './model';
+import { ARROWS, moveFreeSelection, neighbourCell, type ArrowKey } from './model';
 import { useShares } from './useShares';
 import { useTemplateActions } from './useTemplateActions';
 import './studio.css';
@@ -17,7 +17,7 @@ export function StudioPage() {
 
 function StudioEditor() {
   const { rootRef, s, ws, dialog, busy, update, edit, get, focusLater, undo, redo,
-    selectCell, selectElement, removeFreeElement, assignField, dismissTip } = useStudio();
+    selectCell, selectAllElements, removeFreeElements, assignField, dismissTip } = useStudio();
   const { setDraftPart } = ws;
   const { draft, editing, dirty, mode, history } = s;
   const shares = useShares();
@@ -74,6 +74,11 @@ function StudioEditor() {
         }
         return;
       }
+      if (mod && !e.shiftKey && key === 'a' && get().mode === 'free') {
+        e.preventDefault();
+        selectAllElements();
+        return;
+      }
       if (mod) return;
       const current = get();
       const remove = key === 'delete' || key === 'backspace';
@@ -90,30 +95,27 @@ function StudioEditor() {
         }
         return;
       }
-      const index = current.freeSelection;
-      if (index === null || !(target.closest('#studio-pasteboard') || target === document.body)) return;
+      const indices = current.freeSelection;
+      if (!indices.length || !(target.closest('#studio-pasteboard') || target === document.body)) return;
       if (key === 'escape') {
-        update(prev => ({ ...prev, freeSelection: null }));
+        update(prev => ({ ...prev, freeSelection: [] }));
       } else if (remove) {
         e.preventDefault();
-        removeFreeElement(index);
+        removeFreeElements(indices);
       } else if (ARROWS.includes(e.key)) {
         e.preventDefault();
-        const block = current.draft.elements[index];
         const step = e.shiftKey ? 0.1 : 1;
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        const box = { x: round1(Number(block.x) + dx), y: round1(Number(block.y) + dy),
-          width: Number(block.width), height: Number(block.height) };
-        if (!fitsFree(current.draft, index, box)) return;
+        const moved = moveFreeSelection(current.draft, indices, dx, dy);
+        if (!moved) return;
         dismissTip();
-        edit(d => { Object.assign(d.elements[index], box); });
-        selectElement(index);
+        edit(d => { d.elements = moved; });
       }
     }
     document.addEventListener('keydown', shortcuts);
     return () => document.removeEventListener('keydown', shortcuts);
-  }, [editingCanvas, importOpen, rootRef, dialog, busy, get, undo, redo, update, edit, selectCell, selectElement, removeFreeElement, assignField, dismissTip]);
+  }, [editingCanvas, importOpen, rootRef, dialog, busy, get, undo, redo, update, edit, selectCell, selectAllElements, removeFreeElements, assignField, dismissTip]);
 
   function enterEditor(focus = '#tpl-vendor') {
     setEditingCanvas(true);

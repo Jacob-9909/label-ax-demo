@@ -25,7 +25,7 @@ export function CanvasArea() {
   const { draft, mode } = s;
   const w = num(draft.width, 90), h = num(draft.height, 52);
   const grid = mode === 'grid';
-  const zoom = useZoom(w, h, grid ? 62 : 22, grid ? 48 : 22);
+  const zoom = useZoom(w, h, grid ? 62 : 28, grid ? 48 : 28);
   const [trackGuide, setTrackGuide] = useState<TrackGuide>(null);
   useEffect(() => { if (!grid) setTrackGuide(null); }, [grid]);
   const ribbon = useRef<HTMLDivElement>(null);
@@ -42,8 +42,8 @@ export function CanvasArea() {
   // Clicking the empty pasteboard around the label clears the free-block selection.
   const onPasteboardClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
-    if (mode !== 'free' || s.freeSelection === null) return;
-    if (target === e.currentTarget || target.id === 'tpl-canvas' || target === artboardRef.current) update(prev => ({ ...prev, freeSelection: null }));
+    if (mode !== 'free' || !s.freeSelection.length) return;
+    if (target === e.currentTarget || target === artboardRef.current) update(prev => ({ ...prev, freeSelection: [] }));
   };
 
   const boardStyle = { '--w': w, '--h': h, '--pt': num(draft.font_size, 9), '--mm': zoom.mmPx } as CSSProperties;
@@ -97,7 +97,7 @@ export function CanvasArea() {
           <div className="studio-tip">
             {grid
               ? <span>안쪽 경계선을 끌면 해당 셀만 따로, 위쪽과 왼쪽 바깥 막대를 끌면 열과 행 전체를 한 번에 조절합니다. <kbd>Shift</kbd>를 누르면 5mm 간격으로 맞춥니다.</span>
-              : <span>블록을 끌 때 <kbd>Shift</kbd> 또는 <kbd>Alt</kbd>를 누르면 5mm 간격으로 맞춥니다.</span>}
+              : <span>빈 공간을 끌어 여러 블록을 선택하고, 바깥 손잡이로 라벨 크기를 조절할 수 있습니다. <kbd>Ctrl+A</kbd>로 전체 선택, <kbd>Shift</kbd>로 5mm 간격 맞춤.</span>}
             <button type="button" id="dismiss-tip" className="link-button" onClick={dismissTip}>닫기</button>
           </div>
         )}
