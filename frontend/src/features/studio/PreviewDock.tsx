@@ -23,7 +23,7 @@ export function PreviewDock() {
     <dialog ref={dialog} className="studio-preview" aria-labelledby="preview-title"
       onClose={() => setPreview(prev => ({ ...prev, open: false }))}>
       <div className="preview-title"><h3 id="preview-title">PDF 미리보기 <span className="preview-state" role="status">{previewStateText(p)}</span></h3>
-        <button type="button" className="icon-btn" aria-label="미리보기 닫기" onClick={() => setPreview(prev => ({ ...prev, open: false }))}><IconX size={18} aria-hidden="true" /></button>
+        <button type="button" className="icon-btn" aria-label="미리보기 닫기" onClick={() => setPreview(prev => ({ ...prev, open: false }))}><IconX size={16} stroke={1.75} aria-hidden="true" /></button>
       </div>
       <div className="preview-head">
         <div className="segmented small" role="radiogroup" aria-label="미리보기 범위">
@@ -33,10 +33,10 @@ export function PreviewDock() {
           ))}
         </div>
         <button type="button" className="icon-btn" aria-label="미리보기 새로 고침" onClick={() => void refresh(true)}>
-          <IconRefresh size={16} aria-hidden="true" />
+          <IconRefresh size={16} stroke={1.75} aria-hidden="true" />
         </button>
         <button type="button" className="icon-btn" aria-label="PDF 새 창에서 열기" disabled={openingPdf} onClick={() => void openPdf()}>
-          <IconExternalLink size={16} aria-hidden="true" />
+          <IconExternalLink size={16} stroke={1.75} aria-hidden="true" />
         </button>
       </div>
       <label className="preview-sample">미리보기 상품
@@ -56,7 +56,7 @@ export function PreviewDock() {
             {p.warnings.map(({ kind, index, message }, i) => (
               <li key={i}>{index !== null && kind !== 'layout' && p.mode === s.mode ? (
                 <button type="button" className="row-link" onClick={() => { dialog.current?.close(); kind === 'cell' ? selectCell(index) : selectElement(index); }}>
-                  <IconAlertTriangle size={14} aria-hidden="true" />{message}
+                  <IconAlertTriangle size={14} stroke={1.75} aria-hidden="true" />{message}
                 </button>
               ) : <span className="preview-issue">{message}</span>}</li>
             ))}

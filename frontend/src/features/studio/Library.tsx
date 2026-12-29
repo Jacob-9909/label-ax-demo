@@ -1,4 +1,4 @@
-import { IconCopy, IconPlus, IconSearch, IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconCopy, IconPlus, IconSearch, IconTemplate, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { Layout } from '@/lib/types';
 import { TEMPLATE_FIELD_NAMES } from '@/features/workspace/products';
@@ -56,7 +56,9 @@ export function Library({ onEdit, onShare, onOpenImport }: {
   return (
     <section aria-labelledby="template-library-title">
       <div className="template-catalog-head">
-        <h2 id="template-library-title" className="page-title" tabIndex={-1}>템플릿 관리</h2>
+        <h2 id="template-library-title" className="page-title section-title" tabIndex={-1}>
+          <IconTemplate size={20} stroke={1.75} aria-hidden="true" />템플릿 관리
+        </h2>
         <div className="button-row">
           {s.dirty && <button type="button" className="btn" onClick={onEdit}>작성 중인 템플릿 열기</button>}
           <button type="button" className="btn" id="open-import" onClick={onOpenImport}><IconUpload {...ICON} />디자인 가져오기</button>

@@ -19,7 +19,7 @@ export function StudioBar({ onBack }: { onBack: () => void }) {
         <button type="button" className="btn btn-sm btn-quiet btn-icon" onClick={onBack} title="템플릿 목록" aria-label="템플릿 목록">
           <IconArrowLeft {...ICON} />
         </button>
-        <h2 tabIndex={-1} className="studio-title"><IconTemplate size={18} stroke={1.75} aria-hidden="true" />템플릿 디자인</h2>
+        <h2 tabIndex={-1} className="studio-title"><IconTemplate size={16} stroke={1.75} aria-hidden="true" />템플릿 디자인</h2>
         <span className={dirty ? 'badge badge-warning studio-state' : 'badge studio-state'} id="studio-state">{state}</span>
       </div>
       <div className="studio-identity">

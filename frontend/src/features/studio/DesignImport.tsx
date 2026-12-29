@@ -149,7 +149,7 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
     <div className="import-mode">
       <header className="studio-bar">
         <button type="button" className="btn btn-sm" disabled={loading} onClick={() => onClose()}>
-          <IconArrowBackUp size={16} aria-hidden="true" />템플릿 목록으로 돌아가기
+          <IconArrowBackUp size={16} stroke={1.75} aria-hidden="true" />템플릿 목록으로 돌아가기
         </button>
         <div className="studio-heading"><h2 className="studio-title" ref={heading} tabIndex={-1}>파일로 템플릿 만들기</h2></div>
         <ol className="import-stepper" aria-label="진행 단계">
@@ -255,7 +255,7 @@ export function DesignImport({ open, onClose }: { open: boolean; onClose: (focus
               onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(!loading); } }}
               onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
               onDrop={e => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}>
-              <IconUpload size={32} aria-hidden="true" />
+              <IconUpload size={32} stroke={1.75} aria-hidden="true" />
               <h3>{loading ? fileName + ' 분석 중' : '라벨 디자인 업로드'}</h3>
               <p>{loading ? '글자와 선을 읽고 있습니다. 스캔본은 OCR로 처리합니다.' : '20MB 이하의 PDF 또는 PDF 호환 AI 파일을 선택하세요. 여러 페이지는 각각 분석할 수 있습니다.'}</p>
               <label className="ins-field">먼저 분석할 페이지<input type="number" min="1" step="1" value={initialPage} disabled={loading}

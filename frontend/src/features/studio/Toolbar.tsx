@@ -12,7 +12,7 @@ function Tool({ icon: ToolIcon, title, disabled = false, onClick, ...attrs }: {
 }) {
   return (
     <button type="button" className="tool" aria-label={title} title={title} disabled={disabled} onClick={onClick} {...attrs}>
-      <ToolIcon size={17} stroke={1.75} aria-hidden="true" />
+      <ToolIcon size={16} stroke={1.75} aria-hidden="true" />
     </button>
   );
 }
@@ -58,19 +58,19 @@ export function ViewTools({ zoom }: { zoom: ZoomApi }) {
         <Tool icon={IconFileSearch} title="PDF 미리보기" onClick={() => preview.setPreview(p => ({ ...p, open: true }))} />
         <button type="button" className={fieldNames ? 'tool active' : 'tool'} id="toggle-field-names" aria-pressed={fieldNames} aria-label="항목 이름 표시"
           title="예시 값 대신 항목 이름 표시" onClick={() => setFieldNames(!fieldNames)}>
-          <IconBraces size={17} stroke={1.75} aria-hidden="true" />
+          <IconBraces size={16} stroke={1.75} aria-hidden="true" />
         </button>
         <button type="button" className={zoom.zoom === 'fit' ? 'tool active' : 'tool'} data-zoom="fit" aria-pressed={zoom.zoom === 'fit'} aria-label="화면에 맞춤"
           title="화면에 맞춤" onClick={() => zoom.setZoom('fit')}>
-          <IconMaximize size={17} stroke={1.75} aria-hidden="true" />
+          <IconMaximize size={16} stroke={1.75} aria-hidden="true" />
         </button>
         <div className="ribbon-view-row" role="group" aria-label="확대 및 축소">
           <button type="button" className="tool tool-icon" data-zoom="out" aria-label="축소" title="축소 (Ctrl+휠)" onClick={() => zoom.stepZoom(-1)}>
-            <IconMinus size={17} stroke={1.75} aria-hidden="true" />
+            <IconMinus size={16} stroke={1.75} aria-hidden="true" />
           </button>
           <output id="zoom-value" aria-live="polite">{Math.round(zoom.mmPx / MM_PX * 100)}%</output>
           <button type="button" className="tool tool-icon" data-zoom="in" aria-label="확대" title="확대 (Ctrl+휠)" onClick={() => zoom.stepZoom(1)}>
-            <IconPlus size={17} stroke={1.75} aria-hidden="true" />
+            <IconPlus size={16} stroke={1.75} aria-hidden="true" />
           </button>
         </div>
       </div>

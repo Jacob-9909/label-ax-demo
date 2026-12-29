@@ -34,7 +34,7 @@ export function Palette() {
       <div className="palette-caption">
         <h3 id="ribbon-fields">항목</h3>
         {!grid && <button type="button" className="palette-status" popoverTarget="studio-block-order" title="블록 순서" aria-label="블록 순서">
-          <IconListDetails size={14} aria-hidden="true" />
+          <IconListDetails size={14} stroke={1.75} aria-hidden="true" />
         </button>}
       </div>
       {!grid && <div className="ribbon-popover" id="studio-block-order" popover="auto"><Layers /></div>}
@@ -72,9 +72,9 @@ export function Layers() {
               </button>
               <span className="layer-order">
                 <button type="button" className="btn btn-quiet btn-sm btn-icon" data-move-block={i} data-direction="-1" aria-label={`${i + 1}번째 항목 위로 이동`} disabled={i === 0}
-                  onClick={() => moveBlock(i, i - 1)}><IconArrowUp size={15} stroke={1.75} aria-hidden="true" /></button>
+                  onClick={() => moveBlock(i, i - 1)}><IconArrowUp size={14} stroke={1.75} aria-hidden="true" /></button>
                 <button type="button" className="btn btn-quiet btn-sm btn-icon" data-move-block={i} data-direction="1" aria-label={`${i + 1}번째 항목 아래로 이동`} disabled={i === list.length - 1}
-                  onClick={() => moveBlock(i, i + 1)}><IconArrowDown size={15} stroke={1.75} aria-hidden="true" /></button>
+                  onClick={() => moveBlock(i, i + 1)}><IconArrowDown size={14} stroke={1.75} aria-hidden="true" /></button>
               </span>
             </li>
           );
